@@ -98,8 +98,33 @@ const TYPES = {
   nit: { name: 'Nit', call: .72, bluff: .35, jam: .7, note: 'Folds too much and rarely bluffs' },
   reg: { name: 'Regular', call: 1, bluff: 1, jam: 1, note: 'Calls and bluffs in balanced amounts' },
   station: { name: 'Calling station', call: 1.35, bluff: .5, jam: 1.4, note: 'Calls far too much and seldom bluffs' },
-  maniac: { name: 'Maniac', call: 1.1, bluff: 2.2, jam: 1.55, note: 'Bluffs twice as often as is balanced' }
+  maniac: { name: 'Maniac', call: 1.1, bluff: 2.2, jam: 1.55, note: 'Bluffs twice as often as is balanced' },
+  /* The cast. A trailing 2 is the same person in their other mood. */
+  will: { name: 'Will', call: .98, bluff: 1.15, jam: 1, note: 'Close to balanced, with a few extra bluffs' },
+  urim: { name: 'Urim', call: .74, bluff: .4, jam: .72, mood: 'Waiting for a hand', note: 'Folds too much and rarely bluffs' },
+  urim2: { name: 'Urim', call: .95, bluff: 1.7, jam: 1.2, mood: 'On the attack', note: 'Bluffing far more than usual' },
+  alex: { name: 'Alex', call: 1, bluff: 1, jam: 1, mood: 'Genius mode', note: 'Calls and bluffs in balanced amounts' },
+  alex2: { name: 'Alex', call: 1.4, bluff: 2, jam: 1.6, mood: 'Disaster mode', note: 'Calls far too much and bluffs wildly' },
+  parth: { name: 'Parth', call: 1.1, bluff: 2.6, jam: 1.7, note: 'Bluffs at almost everything' },
+  ben: { name: 'Ben', call: 1.05, bluff: 1.6, jam: 1.3, note: 'Bluffs more than is balanced and doesn’t like folding' },
+  eli: { name: 'Eli', call: 1, bluff: 1.15, jam: 1.05, mood: 'Playing it smart', note: 'Close to balanced, with a few extra bluffs' },
+  eli2: { name: 'Eli', call: 1.1, bluff: 1.6, jam: 1.35, mood: 'Up big', note: 'Calls and bluffs more because he’s ahead' },
+  dustin: { name: 'Dustin', call: .8, bluff: 1.3, jam: .8, note: 'Folds a bit too much, but bluffs more than is balanced' },
+  hannah: { name: 'Hannah', call: 1, bluff: 1, jam: 1, note: 'Calls and bluffs in balanced amounts' },
+  suchi: { name: 'Suchi', call: .7, bluff: .35, jam: .7, note: 'Folds too much and rarely bluffs' }
 };
+const PEOPLE = ['will', 'urim', 'alex', 'parth', 'ben', 'eli', 'dustin', 'hannah', 'suchi'], MOOD = { urim: .25, alex: .5, eli: .4 };
+/* Who sits where. 'cast:<you>' seats the others at random; 'cast:<you>:<them>' puts that person in the hand. Uses its own random stream. */
+function seating(seed, type) {
+  if (!type.startsWith('cast:')) return { at: () => type, seat: () => null };
+  const [, me, foe] = type.split(':'), r = rng(seed ^ 0x5EA7CA5), o = PEOPLE.filter(p => p !== me);
+  for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+  const mood = {}; for (const p of PEOPLE) mood[p] = r() < (MOOD[p] || 0) ? p + '2' : p;
+  let map = null;
+  return { at: p => mood[map[p]], seat: v => { // v is the seat in the hand; a chosen opponent swaps into it
+    const s = o.slice(), i = POS.indexOf(v), k = s.indexOf(foe); if (k >= 0) [s[i], s[k]] = [s[k], s[i]];
+    map = Object.fromEntries(POS.map((p, n) => [p, s[n]])); return Object.fromEntries(POS.map(p => [p, mood[map[p]]])); } };
+}
 const sum = a => a.reduce((t, x) => t + x, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* Strength of each combo in `range` against `opp` on this board, plus credit for straight and flush draws. */
@@ -178,18 +203,18 @@ function gridOf(range, cont) { const g = {}; range.forEach((c, i) => { const q =
 const half = x => Math.max(1, Math.round(x * 2) / 2), one = x => Math.round(x * 10) / 10;
 
 /* ---------- preflop: short stacks, big blind ante of 1 ---------- */
-function preflop(r, T, tkey) {
+function preflop(r, W) {
   const kind = pick(r, ['jam', 'jam', 'reshove', 'calljam']), deck = () => { const a = Math.floor(r() * 52); let b; do b = Math.floor(r() * 52); while (b === a); return [a, b]; };
   const seats = {}, blind = p => p === 'SB' ? .5 : p === 'BB' ? 1 : 0;
-  const sp = { street: 'Preflop', kind, board: [], type: tkey, seats, hist: [], sim: true };
+  const sp = { street: 'Preflop', kind, board: [], seats, hist: [], sim: true };
   const rank = h => ORDER.indexOf(className(...h)) / 169, trials = 120000;
   if (kind === 'jam') {
     const hero = pick(r, ['UTG', 'HJ', 'CO', 'BTN', 'BTN', 'SB']), St = 6 + Math.floor(r() * 10), hi = POS.indexOf(hero);
-    let hand; do hand = deck(); while (rank(hand) > .75 || rank(hand) < .05);
-    const dead = new Set(hand), behind = POS.slice(hi + 1), base = { UTG: .12, HJ: .14, CO: .17, BTN: .22, SB: .34 }[hero] * Math.pow(10 / St, .6) * T.jam;
+    sp.cast = W.seat('BB'); let hand; do hand = deck(); while (rank(hand) > .75 || rank(hand) < .05);
+    const dead = new Set(hand), behind = POS.slice(hi + 1), base = { UTG: .12, HJ: .14, CO: .17, BTN: .22, SB: .34 }[hero] * Math.pow(10 / St, .6);
     let all = 1, p = 0, a = 0, f = 0, grid; const callers = [];
     for (const q of behind) {
-      const names = topPct(clamp(base * (q === 'BB' ? 1.25 : 1), .03, .8)), rg = expand(names, dead), c = rg.length / 1225, e = simulate(hand, rg, r, trials / 2);
+      const names = topPct(clamp(base * TYPES[W.at(q)].jam * (q === 'BB' ? 1.25 : 1), .03, .8)), rg = expand(names, dead), c = rg.length / 1225, e = simulate(hand, rg, r, trials / 2);
       const fin = 2 * St + 1 + (hero === 'SB' || q === 'SB' ? 0 : .5) + (q === 'BB' ? 0 : 1), pi = all * c;
       callers.push([q, c, pi, e, fin]); p += pi; a += pi * e * fin; f += pi * fin; all *= 1 - c;
       if (q === 'BB') { grid = {}; for (const n in COMBOS) { const k = COMBOS[n].filter(([x, y]) => !dead.has(x) && !dead.has(y)).length; grid[n] = names.includes(n) ? [k, 0] : [0, k]; } }
@@ -200,7 +225,7 @@ function preflop(r, T, tkey) {
     sp.rangeNote = 'Big blind’s response to your all-in'; sp.typeWho = behind.length > 1 ? 'Everyone behind you' : 'Big blind';
   } else if (kind === 'reshove') {
     const v = pick(r, ['HJ', 'CO', 'BTN', 'BTN', 'SB']), hero = v === 'SB' ? 'BB' : v === 'BTN' ? pick(r, ['SB', 'BB']) : pick(r, ['BTN', 'SB', 'BB']);
-    const St = 13 + Math.floor(r() * 11), op = 2.2; let hand; do hand = deck(); while (rank(hand) > .6 || rank(hand) < .04);
+    const St = 13 + Math.floor(r() * 11), op = 2.2; sp.cast = W.seat(v); const T = TYPES[W.at(v)]; let hand; do hand = deck(); while (rank(hand) > .6 || rank(hand) < .04);
     const dead = new Set(hand), names = parse(OPEN[v]), rg = expand(names, dead);
     const cs = new Set(topPct(clamp((v === 'BTN' || v === 'SB' ? .34 : .42) * Math.pow(18 / St, .4) * T.jam, .08, .9), names)), cont = rg.map(c => cs.has(c.n) ? 1 : 0), cr = rg.filter(c => cs.has(c.n));
     const F = 1 - cr.length / rg.length, pot = one(1 + op + (v === 'SB' ? 1 : 1.5));
@@ -212,7 +237,7 @@ function preflop(r, T, tkey) {
     sp.hist.push(['Preflop', `${v} raises to ${op}. You have ${St} bb. ${hero === 'BB' ? 'Everyone else folded.' : 'Assume the players behind you fold.'}`]);
     sp.rangeNote = `${v}’s response to your all-in`; sp.typeWho = v;
   } else {
-    const v = pick(r, ['UTG', 'HJ', 'CO', 'BTN', 'BTN', 'SB', 'SB']), hero = 'BB', St = 7 + Math.floor(r() * 12); let hand; do hand = deck(); while (rank(hand) > .7 || rank(hand) < .04);
+    const v = pick(r, ['UTG', 'HJ', 'CO', 'BTN', 'BTN', 'SB', 'SB']), hero = 'BB', St = 7 + Math.floor(r() * 12); sp.cast = W.seat(v); const T = TYPES[W.at(v)]; let hand; do hand = deck(); while (rank(hand) > .7 || rank(hand) < .04);
     const names = topPct(clamp({ UTG: .16, HJ: .2, CO: .27, BTN: .37, SB: .5 }[v] * Math.pow(10 / St, .5) * T.jam, .05, .9)), rg = expand(names, new Set(hand));
     const pot = 1 + St + (v === 'SB' ? 1 : 1.5), risk = St - 1;
     POS.forEach(q => seats[q] = { st: q === hero ? 'hero' : q === v ? 'in' : 'fold', bet: q === v ? St : blind(q), stack: q === v ? 0 : St - blind(q) });
@@ -222,7 +247,7 @@ function preflop(r, T, tkey) {
     sp.hist.push(['Preflop', `${v} moves all-in for ${St} bb. Everyone else folds.`]);
     sp.rangeNote = `${v}’s all-in range`; sp.typeWho = v;
   }
-  return sp;
+  sp.type = W.at(sp.vill); return sp;
 }
 
 /* ---------- postflop: 100 bb cash game ---------- */
@@ -240,10 +265,10 @@ function scenario(r) {
     default: return x('CO', 'BTN', TCALL, TBET, false, false, 16.5, 7.5, 'You raise to 2.5, BTN re-raises to 7.5, you call.');
   }
 }
-function postflop(r, T, tkey, street) {
+function postflop(r, table, street) {
   const n = { Flop: 3, Turn: 4, River: 5 }[street];
   for (let guard = 0; guard < 400; guard++) {
-    const sc = scenario(r), facing = !sc.ip || (r() < .5 && !(sc.pfr && n === 3));
+    const sc = scenario(r), cast = table.seat(sc.vill), tkey = table.at(sc.vill), T = TYPES[tkey], facing = !sc.ip || (r() < .5 && !(sc.pfr && n === 3));
     const hc = COMBOS[pick(r, parse(sc.hr))], hand = pick(r, hc), used = new Set(hand), board = [];
     while (board.length < n) { const c = Math.floor(r() * 52); if (!used.has(c)) { used.add(c); board.push(c); } }
     let vr = expand(parse(sc.vr), used), hr = expand(parse(sc.hr), new Set(board)), pot = sc.pot, stack = sc.stack, ok = true; const hist = [['Preflop', sc.text]];
@@ -289,7 +314,7 @@ function postflop(r, T, tkey, street) {
     if (facing && eq < .12 && r() < .8) continue;
     const seats = {}; POS.forEach(q => seats[q] = { st: q === sc.hero ? 'hero' : q === sc.vill ? 'in' : 'fold', bet: q === sc.vill ? vbet : 0, stack: q === sc.vill ? one(stack - vbet) : q === sc.hero ? one(stack) : 100 });
     hist.push([street, facing ? `${sc.ip ? '' : 'You check, '}${sc.vill} bets ${vbet}${vbet === stack ? ', all-in' : ''}.` : `${sc.vill} checks to you.`]);
-    return { street, kind: facing ? 'facing' : 'checked', board, hand, hero: sc.hero, vill: sc.vill, type: tkey, seats, hist, pot: P, stack, vbet, mix, ip: sc.ip, opts, base: eq, rangeNote: `${sc.vill}’s range here`, typeWho: sc.vill, made: catName([...hand, ...board]) };
+    return { street, kind: facing ? 'facing' : 'checked', board, hand, hero: sc.hero, vill: sc.vill, type: tkey, cast, seats, hist, pot: P, stack, vbet, mix, ip: sc.ip, opts, base: eq, rangeNote: `${sc.vill}’s range here`, typeWho: sc.vill, made: catName([...hand, ...board]) };
   }
   throw Error('no spot');
 }
@@ -298,7 +323,7 @@ function postflop(r, T, tkey, street) {
 function makeSpot(seed, street, type) {
   const r = rng(seed), st = street && street !== 'Any' ? street : pick(r, ['Preflop', 'Flop', 'Turn', 'Turn', 'River', 'River']);
   const tk = type && type !== 'any' ? type : pick(r, ['nit', 'reg', 'reg', 'station', 'maniac']);
-  const sp = st === 'Preflop' ? preflop(r, TYPES[tk], tk) : postflop(r, TYPES[tk], tk, st);
+  const W = seating(seed, tk), sp = st === 'Preflop' ? preflop(r, W) : postflop(r, W, st);
   sp.seed = seed; sp.best = sp.opts.reduce((a, b) => b.ev > a.ev + 1e-9 ? b : a); return sp;
 }
 const api = { R, POS, TYPES, COMBOS, parse, className, score, catName, evalPlus, masks, equities, simulate, expand, rng, makeSpot, option, OPEN, BBCALL, ORDER };
