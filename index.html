@@ -1,19 +1,33 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HUSS HUSS Simulator</title>
-<meta name="claude:search" content="A Texas hold'em practice game for learning expected value (EV). It deals a hand at a six-seat poker table with six colour themes, the player picks fold, call, check, bet or all-in, then sees the EV of every option, how each outcome adds up, and the opponent's range grid. Includes the full calculation, an EV quiz, a session scoreboard, notes on the player's style, and a leak tracker. Also known as a poker trainer, range trainer or pot odds drill.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Rokkitt:wght@600;700;800&family=Limelight&family=Rye&family=Lilita+One&family=Pixelify+Sans:wght@600;700&family=Righteous&display=swap">
+<meta name="claude:search" content="A Texas hold'em practice game for learning expected value (EV). It deals a hand at a six-seat green felt table in an old casino style, with optional Christmas snow, string lights and Santa hats, the player picks fold, call, check, bet or all-in, then sees the EV of every option, how each outcome adds up, and the opponent's range grid. Includes the full calculation, an EV quiz, a session scoreboard, notes on the player's style, and a leak tracker. Also known as a poker trainer, range trainer or pot odds drill.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Rokkitt:wght@600;700;800&family=Limelight&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1122);--ink:light-dark(#10173a,#eef1ff);--soft:light-dark(#525a7d,#a9b2d6);--line:light-dark(#d5daee,#2a335a);--zone:light-dark(#eef1fc,#161e3b);
---felt:light-dark(#2350c8,#18398f);--felt2:light-dark(#1b41a8,#122c72);--rail:#0d1a4a;--chip:#ffcf3f;--hot:#e8412c;--win:light-dark(#0f7a5a,#4fd0a2);--lose:light-dark(#c92f1d,#ff8471);--fold:light-dark(#2350c8,#86a5ff)}
-:root{--on:light-dark(#fff,#0c1122);--t1:#3b6df0;--t2:#2350c8;--edge:#7f9dfa55;--shade:#060d2b;--rsoft:#cdd8ff;--field:#1c2c6b;--fline:#4a5da8;--cedge:#a36b00;--cink:#10173a;--disp:Rokkitt}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-look=casino]{color-scheme:light;--bg:#fffdf6;--ink:#1d1712;--soft:#645548;--line:#dfd3bd;--zone:#f5eedd;--felt:#0c5a3c;--felt2:#073d29;--t1:#17855a;--t2:#0d6443;--edge:#e3bd6155;--rail:#3b1d12;--shade:#1c0c06;--rsoft:#ecd9c4;--field:#59301f;--fline:#966246;--chip:#e3bd61;--cedge:#8a6416;--cink:#2a1609;--hot:#c8322b;--win:#0b6b45;--lose:#b3261e;--fold:#3c5a86;--on:#fff;--disp:Limelight}
-:root[data-look=neon]{color-scheme:dark;--bg:#12081f;--ink:#f8efff;--soft:#c3aedb;--line:#432b63;--zone:#23123a;--felt:#3a0f63;--felt2:#1a0833;--t1:#7a1fb0;--t2:#46107a;--edge:#35e8ffaa;--rail:#1f0b38;--shade:#090212;--rsoft:#d9c6f0;--field:#3b1b60;--fline:#8a4fc0;--chip:#35e8ff;--cedge:#0b7f96;--cink:#12081f;--hot:#ff4fb0;--win:#5df2a4;--lose:#ff6f9f;--fold:#a78bff;--on:#12081f;--disp:Righteous}
-:root[data-look=saloon]{color-scheme:light;--bg:#f6e6c6;--ink:#2c140c;--soft:#6b4531;--line:#d6b98a;--zone:#ecd5a8;--felt:#8e2320;--felt2:#5f1414;--t1:#b63a30;--t2:#8c2320;--edge:#f0c98455;--rail:#3a1e10;--shade:#1b0b04;--rsoft:#f0d6b0;--field:#5a3219;--fline:#9a6a3c;--chip:#f0b94a;--cedge:#8c5a10;--cink:#2c140c;--hot:#e0572b;--win:#3d6118;--lose:#a3201a;--fold:#2f5876;--on:#fff;--disp:Rye}
-:root[data-look=beach]{color-scheme:light;--bg:#fff8ea;--ink:#123c46;--soft:#48666c;--line:#ecd9b4;--zone:#ffedc9;--felt:#ff8a66;--felt2:#f2647a;--t1:#0b8088;--t2:#066871;--edge:#ffffff66;--rail:#0d4a57;--shade:#06303a;--rsoft:#cdeef0;--field:#17677a;--fline:#4f9cab;--chip:#ffd84d;--cedge:#b98200;--cink:#123c46;--hot:#ff6f61;--win:#0a7566;--lose:#c8324b;--fold:#1f6fb0;--on:#fff;--disp:'Lilita One'}
-:root[data-look=arcade]{color-scheme:dark;--bg:#101418;--ink:#eaffea;--soft:#a3bda8;--line:#2f4038;--zone:#1b2522;--felt:#20302b;--felt2:#0d1512;--t1:#2f6b4c;--t2:#1f4a36;--edge:#9dff5c88;--rail:#0a0f0d;--shade:#000;--rsoft:#b9d6bf;--field:#1f2e28;--fline:#4d7a61;--chip:#9dff5c;--cedge:#3f8018;--cink:#0a0f0d;--hot:#ff5d5d;--win:#9dff5c;--lose:#ff7a7a;--fold:#6cc6ff;--on:#0a0f0d;--disp:'Pixelify Sans'}
-:root[data-look=arcade]{--r:0}[data-look=arcade] :is(button,select,.seat b,.card,#read,#hero b,.bar i,#map){border-radius:0!important}[data-look=arcade] #table::before{border-radius:8cqw}
+:root{color-scheme:light;--bg:#fffdf6;
+--ink:#1d1712;
+--soft:#645548;
+--line:#dfd3bd;
+--zone:#f5eedd;
+--felt:#0c5a3c;
+--felt2:#073d29;
+--t1:#17855a;
+--t2:#0d6443;
+--edge:#e3bd6155;
+--rail:#3b1d12;
+--shade:#1c0c06;
+--rsoft:#ecd9c4;
+--field:#59301f;
+--fline:#966246;
+--chip:#e3bd61;
+--cedge:#8a6416;
+--cink:#2a1609;
+--hot:#c8322b;
+--win:#0b6b45;
+--lose:#b3261e;
+--fold:#3c5a86;
+--on:#fff;
+--disp:Limelight}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:var(--disp),Rokkitt,Georgia,serif;line-height:1.05;margin:0}h2{font-size:28px;font-weight:700}p{margin:0}
@@ -81,6 +95,14 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 .lk{display:grid;grid-template-columns:4.4em minmax(0,1fr) 5.4em;gap:10px;align-items:center;padding:5px 0;font-size:15px}.lk i{height:12px;background:var(--hot);border-radius:3px;min-width:2px}.lk span:last-child{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
 #stats .plain{border-color:var(--fline)}.miss{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:8px;align-items:center}
 details{color:var(--soft);font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600}details ul{margin:0;padding-left:20px}details li{margin-bottom:6px;max-width:68ch}
+/* Christmas extras, switched by the checkbox in the header */
+#felt{position:relative;overflow:hidden}#table{z-index:1}
+#snow{display:none}[data-xmas] #snow{display:block}#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(26px,760px)}}
+.lights,.hat{display:none}[data-xmas] .lights{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}[data-xmas] .hat{display:inline}
+.lights rect{fill:none;stroke-width:2.1;stroke-linecap:round}.lights .b{animation:glow 2.4s ease-in-out infinite}.lights .b2{animation-delay:-1.2s}
+@keyframes glow{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#snow i{animation:none;top:var(--rest)}.lights .b{animation:none}}
 [hidden]{display:none!important}
 @media(min-width:941px){#why>div:last-child{position:sticky;top:20px;align-self:start}}
 @media(max-width:940px){main,#why{grid-template-columns:minmax(0,1fr)}#felt{padding:12px 10px 18px}#table{max-width:560px}#side{padding-top:18px}.cols,.two{grid-template-columns:minmax(0,1fr);gap:24px}}
@@ -89,10 +111,10 @@ details{color:var(--soft);font-size:15px}summary{cursor:pointer;min-height:44px;
 <header><h1>HUSS HUSS Simulator</h1>
 <label><span class="sr">Street</span><select id="fStreet" aria-label="Street"><option value="Any">Any street</option><option>Preflop</option><option>Flop</option><option>Turn</option><option>River</option></select></label>
 <label><span class="sr">Opponent</span><select id="fType" aria-label="Opponent"><option value="any">Any opponent</option><option value="nit">Nit</option><option value="reg">Regular</option><option value="station">Calling station</option><option value="maniac">Maniac</option></select></label>
-<label><span class="sr">Theme</span><select id="fLook" aria-label="Theme"><option value="">Blue room</option><option value="casino">Old casino</option><option value="neon">Neon Vegas</option><option value="saloon">Saloon</option><option value="beach">Beach bar</option><option value="arcade">Arcade</option></select></label>
+<label><input type="checkbox" id="fXmas"> Christmas</label>
 <label><input type="checkbox" id="fQuiz"> Quiz me on the EV</label></header>
 <div id="bar" aria-label="Session score"></div>
-<main><section id="felt" aria-label="Poker table"><div id="table"></div></section>
+<main><section id="felt" aria-label="Poker table"><div id="snow" aria-hidden="true"></div><div id="table"></div></section>
 <section id="side">
 <dl id="hist"></dl><p id="read"></p>
 <div id="ask"><h2 style="margin-bottom:14px">What’s your play?</h2><div id="acts"></div><div class="row" style="margin-top:14px"><button class="plain" id="peek">Show their range</button></div></div>
@@ -123,10 +145,12 @@ nit:['#7d8bbd','#f1c9a5','<path d="M22 40q28-26 56 0V28Q50 6 22 28z" fill="#c9ce
 reg:['#0f7a5a','#d99b6c','<path d="M22 36Q24 12 50 12t28 24h16v7H22z" fill="#e8412c"/><path d="M27 45h46v6q-4 9-12 8-8 0-11-9-3 9-11 9-8 0-12-8z" fill="#10173a"/><path d="M42 70q9 4 16-2" fill="none" stroke="#10173a" stroke-width="4"/>'],
 station:['#ffcf3f','#8d5a3b','<path d="M22 46Q18 12 50 12t28 34q-8-18-28-18T22 46z" fill="#2a1710"/><circle cx="39" cy="49" r="4" fill="#10173a"/><circle cx="61" cy="49" r="4" fill="#10173a"/><path d="M36 62q14 16 28 0z" fill="#fff"/><path d="M20 52Q14 8 50 8t30 44" fill="none" stroke="#e8412c" stroke-width="5"/><rect x="15" y="44" width="11" height="19" rx="5" fill="#e8412c"/><rect x="74" y="44" width="11" height="19" rx="5" fill="#e8412c"/>'],
 maniac:['#e8412c','#f6d3b8','<path d="M20 44 14 20l14 6 4-20 14 14L58 4l8 18 18-8-4 30q-10-14-30-14T20 44z" fill="#ff8f1f"/><path d="M30 42l14 5M70 42l-14 5" stroke="#10173a" stroke-width="4"/><circle cx="39" cy="52" r="4" fill="#10173a"/><circle cx="61" cy="52" r="4" fill="#10173a"/><path d="M32 62h36q-4 16-18 16T32 62z" fill="#fff" stroke="#10173a" stroke-width="3"/>']};
-const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}</svg>`};
+const HAT='<g class="hat"><path d="M22 27Q30-2 62 2q24 4 26 28-8-12-14-10l3 9z" fill="#d3232b"/><path d="M62 2q24 4 26 28-8-12-14-10Q72 8 62 2z" fill="#a8161d"/><rect x="17" y="22" width="65" height="13" rx="6.5" fill="#fff"/><circle cx="88" cy="33" r="8" fill="#fff"/></g>';
+const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}${HAT}</svg>`};
+const LIGHTS=`<svg class="lights" viewBox="0 0 128 100" aria-hidden="true">${['#ff4b3e','#ffd65a','#5fd08a','#6db8ff'].map((c,i)=>`<rect class="b b${i%2+1}" x="8.1" y="12.7" width="111.8" height="68.6" rx="34.3" pathLength="64" stroke="${c}" stroke-dasharray="0 4" stroke-dashoffset="${-i}"/>`).join('')}</svg>`;
 const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[26,38],[63,21],[74,38],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
 function table(){
- const h=P.POS.indexOf(sp.hero);let o='';
+ const h=P.POS.indexOf(sp.hero);let o=LIGHTS;
  P.POS.forEach((p,i)=>{const k=(i-h+6)%6,s=sp.seats[p],at=a=>`left:${a[k][0]}%;top:${a[k][1]}%`;
   if(k)o+=`<div class="seat ${s.st}" style="${at(XY)}">${face(s.st==='in'?sp.type:0)}<b>${p}<span>${s.st==='fold'?'Folded':s.stack?n1(s.stack):'All-in'}</span></b></div>`;
   if(s.bet)o+=`<div class="bet" style="${at(BXY)}"><i></i>${n1(s.bet)}</div>`;
@@ -263,7 +287,8 @@ $('sbody').onclick=e=>{const m=e.target.closest('.miss');if(m){const x=log.find(
  if(e.target.id==='wipe'){if(e.target.dataset.sure){log=[];ses=null;save('ev-log',log);save('ev-ses',ses);stats()}else{e.target.dataset.sure=1;e.target.textContent='Click again to clear everything'}}};
 const sync=()=>{$('fStreet').value=set.street;$('fType').value=set.type;$('fQuiz').checked=set.quiz};
 for(const i of ['fStreet','fType','fQuiz'])$(i).onchange=()=>{set={street:$('fStreet').value,type:$('fType').value,quiz:$('fQuiz').checked};save('ev-set',set);if(i!=='fQuiz'){pre=null;if(st.pick==null)deal(newSeed())}};
-const look=v=>{if(v)document.documentElement.dataset.look=v;else delete document.documentElement.dataset.look;$('fLook').value=v};look(load('ev-look',''));$('fLook').onchange=e=>{look(e.target.value);save('ev-look',e.target.value)};
+const xmas=on=>{document.documentElement.toggleAttribute('data-xmas',on);$('fXmas').checked=on};xmas(load('ev-xmas',true));$('fXmas').onchange=e=>{xmas(e.target.checked);save('ev-xmas',e.target.checked)};
+$('snow').innerHTML=Array.from({length:36},(_,i)=>{const z=3+i*7%6,t=9+i*5%11;return `<i style="left:${(i*37+4)%100}%;width:${z}px;height:${z}px;--rest:${i*53%97}%;animation-duration:${t}s;animation-delay:${-(i*1.7%t)}s"></i>`}).join('');
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName))return;if(/^[1-5]$/.test(e.key))choose(e.key-1);else if(e.key.toLowerCase()==='n'&&st.stage==='done')next()});
 const start=d=>{sync();stats();if(d&&d.st&&d.st.seed!=null){sp=P.makeSpot(d.st.seed,d.st.f.street,d.st.f.type);st=d.st;sel=st.sel;show()}else deal(newSeed())};
 const hot=window.claude?.hot;hot?.snapshot(()=>({st}));
