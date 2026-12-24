@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUSS HUSS Simulator</title>
+<meta name="claude:search" content="A Texas hold'em practice game for learning expected value (EV). It deals a hand at a six-seat blue poker table, the player picks fold, call, check, bet or all-in, then sees the EV of every option, how each outcome adds up, and the opponent's range grid. Includes the full calculation, an EV quiz, a session scoreboard, notes on the player's style, and a leak tracker. Also known as a poker trainer, range trainer or pot odds drill.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Rokkitt:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1122);--ink:light-dark(#10173a,#eef1ff);--soft:light-dark(#525a7d,#a9b2d6);--line:light-dark(#d5daee,#2a335a);--zone:light-dark(#eef1fc,#161e3b);
+--felt:light-dark(#2350c8,#18398f);--felt2:light-dark(#1b41a8,#122c72);--rail:#0d1a4a;--chip:#ffcf3f;--hot:#e8412c;--win:light-dark(#0f7a5a,#4fd0a2);--lose:light-dark(#c92f1d,#ff8471);--fold:light-dark(#2350c8,#86a5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Rokkitt,Georgia,serif;line-height:1.05;margin:0}h2{font-size:28px;font-weight:700}p{margin:0}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--chip);outline-offset:2px;box-shadow:0 0 0 2px var(--rail)}
+header{background:var(--rail);color:#fff;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+h1{font-size:32px;font-weight:800;margin-right:auto}
+header label{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+select{background:#1c2c6b;color:#fff;border:1px solid #4a5da8;border-radius:8px;height:44px;padding:0 8px}
+header input{width:22px;height:22px;accent-color:var(--chip)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#felt{background:radial-gradient(ellipse at 50% 45%,var(--felt),var(--felt2));padding:26px 16px 22px;display:grid;place-items:center;color:#fff}
+#table{position:relative;width:100%;max-width:680px;aspect-ratio:1.28;container-type:inline-size}
+#table::before{content:"";position:absolute;inset:11% 5% 17%;border-radius:999px;background:radial-gradient(ellipse at 50% 30%,#3b6df0,#2350c8 75%);border:clamp(9px,2.6cqw,18px) solid var(--rail);box-shadow:0 14px 0 #0a1438,inset 0 0 0 3px #7f9dfa55}
+.seat{position:absolute;transform:translate(-50%,-50%);text-align:center;width:17cqw;font-size:clamp(13px,2.3cqw,15px);line-height:1.15}
+.seat svg{width:11cqw;display:block;margin:0 auto -.5cqw}.seat b{display:block;background:var(--rail);border-radius:8px;padding:3px 2px}.seat b span{display:block;font-weight:500;color:#cdd8ff}
+.seat.fold{opacity:.5}
+.bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-weight:700;font-size:clamp(13px,2.5cqw,16px);white-space:nowrap}
+.bet i{width:3cqw;height:3cqw;min-width:13px;min-height:13px;border-radius:50%;background:var(--chip);border:2px dashed #a36b00}
+.dealer{position:absolute;transform:translate(-50%,-50%);width:4.4cqw;min-width:18px;aspect-ratio:1;border-radius:50%;background:#fff;color:#10173a;display:grid;place-items:center;font:800 13px Rokkitt,serif;box-shadow:0 2px 0 #0a1438}
+#mid{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;gap:1.6cqw;justify-items:center;width:62%}
+#mid .big{font-size:clamp(20px,4.6cqw,30px);font-weight:700}
+.cards{display:flex;gap:1cqw;justify-content:center}
+.card{background:#fff;border-radius:1.2cqw;width:8.6cqw;aspect-ratio:.7;display:grid;align-content:center;justify-items:center;font:800 6.4cqw/.82 Rokkitt,serif;box-shadow:0 .5cqw 0 #0a143877}
+.card svg{width:4cqw;height:4cqw;margin-top:.7cqw}
+#hero{position:absolute;left:50%;bottom:0;transform:translateX(-50%);text-align:center}
+#hero .card{width:12.5cqw;font-size:9.6cqw;border-radius:1.7cqw}#hero .card svg{width:6cqw;height:6cqw}#hero .card:first-child{transform:rotate(-5deg)}#hero .card:last-child{transform:rotate(5deg)}
+#hero b{display:inline-block;background:var(--chip);color:#10173a;border-radius:8px;padding:3px 12px;margin-top:-1cqw;position:relative;font-size:clamp(13px,2.5cqw,16px);white-space:nowrap}
+#side{padding:26px max(3vw,16px);display:flex;flex-direction:column;gap:16px}
+#hist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}#hist dt{font-weight:700}#hist dd{margin:0;color:var(--soft)}#hist dt:nth-last-of-type(1),#hist dd:last-child{color:var(--ink);font-weight:600}
+#read{background:var(--zone);border-radius:10px;padding:10px 14px}
+#acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.act,.go{min-height:56px;border:0;border-radius:10px;background:var(--rail);color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 0 #060d2b}
+.act:hover{background:#1c3187}.act:active,.go:active{transform:translateY(3px);box-shadow:none}
+.go{background:var(--chip);color:#10173a;box-shadow:0 4px 0 #a36b00;padding:0 22px}
+.plain{background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
+#verdict .big{font-size:36px;font-weight:800}
+.opt{display:grid;grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 4.4em;gap:10px;align-items:center;width:100%;min-height:44px;background:none;border:2px solid transparent;border-radius:10px;padding:4px 10px;text-align:left}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--zone)}.opt small{display:block;font-size:13px;color:var(--soft);line-height:1.2}
+.opt b:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:18px}.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--fold);min-width:2px}.bar i.best{background:var(--win)}.bar i.neg{background:var(--lose)}.bar::after{content:"";position:absolute;left:var(--z);top:-5px;bottom:-5px;border-left:1.5px solid var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#why{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;padding:36px max(4vw,16px)}
+#why>div{display:grid;gap:16px;align-content:start}
+.strip{display:flex;height:52px;border-radius:8px;overflow:hidden;color:light-dark(#fff,#0c1122);font-weight:700}.strip i{font-style:normal;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.f{background:var(--fold)}.w{background:var(--win)}.l{background:var(--lose)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--soft);font-size:14px}th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}tfoot td{border:0;font-weight:700;font-size:19px}
+#facts{display:grid;gap:8px}
+#grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:1px;max-width:520px;container-type:inline-size}
+#grid i{font-style:normal;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(8px,2.7cqw,13px);font-weight:600;background:var(--zone);color:var(--soft)}
+#grid i.on{color:light-dark(#fff,#0c1122)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px}
+#quiz input{height:48px;width:8em;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 12px;font-size:18px}
+#given{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;margin:12px 0}#given dt{color:var(--soft)}#given dd{margin:0;font-weight:700;text-align:right}
+#bar{background:var(--chip);color:#10173a;padding:8px max(4vw,16px);display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;font-variant-numeric:tabular-nums}#bar a{color:inherit;font-weight:600;margin-left:auto;min-height:32px;display:flex;align-items:center}
+#how{display:grid;gap:18px;border-top:1px solid var(--line);padding-top:18px}#how h3{font-size:17px;margin:0 0 4px}#how p+p,#how table{margin-top:6px}#how .sum{background:var(--zone);border-radius:10px;padding:12px 14px;font-variant-numeric:tabular-nums}#how .sum p{overflow-wrap:anywhere}
+.sec{padding:36px max(4vw,16px);display:grid;gap:22px;border-top:1px solid var(--line)}.sec .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+#run{display:flex;flex-wrap:wrap;gap:4px}#run i{width:16px;height:26px;border-radius:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:36px;align-items:start}
+#map{position:relative;aspect-ratio:1;width:100%;max-width:380px;border-radius:12px;background:linear-gradient(var(--line),var(--line)) center/1.5px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1.5px no-repeat,var(--zone);font-size:14px;color:var(--soft)}#map span{position:absolute}#map i{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--hot);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--hot)}
+.note{padding:12px 0;border-bottom:1px solid var(--line)}.note div{display:flex;justify-content:space-between;gap:14px;font-weight:700}.note p{max-width:64ch}
+#stats{background:var(--rail);color:#fff;padding:36px max(4vw,16px) 44px;display:grid;gap:24px;--soft:#b9c5f3;--line:#33468f}
+.nums{display:flex;flex-wrap:wrap;gap:16px 48px}.nums .big{font-size:44px;font-weight:800;display:block}.nums span{color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}.cols h3{font-size:17px;margin:0 0 8px}
+.lk{display:grid;grid-template-columns:4.4em minmax(0,1fr) 5.4em;gap:10px;align-items:center;padding:5px 0;font-size:15px}.lk i{height:12px;background:var(--hot);border-radius:3px;min-width:2px}.lk span:last-child{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+#stats .plain{border-color:#5468b8}.miss{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:8px;align-items:center}
+details{color:var(--soft);font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600}details ul{margin:0;padding-left:20px}details li{margin-bottom:6px;max-width:68ch}
+[hidden]{display:none!important}
+@media(min-width:941px){#why>div:last-child{position:sticky;top:20px;align-self:start}}
+@media(max-width:940px){main,#why{grid-template-columns:minmax(0,1fr)}#felt{padding:12px 10px 18px}#table{max-width:560px}#side{padding-top:18px}.cols,.two{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:480px){h1{font-size:27px;width:100%}header label{font-size:14px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.opt{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.6em;padding:4px 6px}#why{gap:28px}.seat{width:19cqw}}
+</style></head><body>
+<header><h1>HUSS HUSS Simulator</h1>
+<label><span class="sr">Street</span><select id="fStreet" aria-label="Street"><option value="Any">Any street</option><option>Preflop</option><option>Flop</option><option>Turn</option><option>River</option></select></label>
+<label><span class="sr">Opponent</span><select id="fType" aria-label="Opponent"><option value="any">Any opponent</option><option value="nit">Nit</option><option value="reg">Regular</option><option value="station">Calling station</option><option value="maniac">Maniac</option></select></label>
+<label><input type="checkbox" id="fQuiz"> Quiz me on the EV</label></header>
+<div id="bar" aria-label="Session score"></div>
+<main><section id="felt" aria-label="Poker table"><div id="table"></div></section>
+<section id="side">
+<dl id="hist"></dl><p id="read"></p>
+<div id="ask"><h2 style="margin-bottom:14px">What’s your play?</h2><div id="acts"></div><div class="row" style="margin-top:14px"><button class="plain" id="peek">Show their range</button></div></div>
+<div id="quiz" hidden><h2 id="qh"></h2><dl id="given"></dl><form class="row" id="qf"><input id="qa" inputmode="text" autocomplete="off" aria-label="Your EV estimate in big blinds" placeholder="e.g. 2.5"><span>bb</span><button class="go">Check</button><button type="button" class="plain" id="qs">Skip</button></form><p id="qe" role="alert" style="color:var(--lose)"></p></div>
+<div id="verdict" hidden aria-live="polite"><p class="big" id="vh"></p><p id="vt" style="margin:8px 0 14px"></p><div id="opts"></div><div class="row" style="margin-top:14px"><button class="go" id="next">Next hand</button></div></div>
+</section></main>
+<section id="why" hidden><div id="calc"><h2 id="ch"></h2><div class="strip" id="strip"></div><table><thead><tr><th>Outcome</th><th>How often</th><th>Result</th><th>Adds</th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table><div id="facts"></div><div id="how"></div></div>
+<div><h2 id="gh"></h2><div id="grid"></div><div class="key" id="key"></div></div></section>
+<section class="sec" id="score"><div class="top"><h2>This session</h2><button class="plain" id="fresh">Start new session</button></div><div id="sc"></div></section>
+<section class="sec" id="player"><h2>What kind of player you are</h2><div id="pl"></div></section>
+<section id="stats"><h2>Your leaks</h2><div id="sbody"></div>
+<details><summary style="color:#fff">What the numbers assume</summary><ul>
+<li>EV is in big blinds (bb), measured from this decision on. Folding is always 0, because chips already in the pot are gone.</li>
+<li>Opponents follow fixed rules, not a solver. They start with a typical range for their seat, and bet or continue with the strongest hands, plus bluffs or draws. The opponent type shifts how often.</li>
+<li>After your decision the hand is checked down, and opponents never re-raise. Rivers and all-ins are close to real play. Flops and turns ignore later betting, so they undervalue draws that could win a big pot later.</li>
+<li>Postflop spots are a 100 bb cash game. Preflop spots are short stacks with a 1 bb ante, where the only choices are all-in, call or fold. If several players could call you, only the first caller is counted.</li>
+<li>Postflop equity counts every possible runout. Preflop equity is simulated and accurate to about 0.3 points.</li></ul></details></section>
+<script src="engine.js"></script>
+<script>{
+const $=i=>document.getElementById(i),P=Poker,n1=x=>(Math.round(x*10)/10+0).toString(),n2=x=>(Math.abs(x)<.005?0:x).toFixed(2),sg=x=>(x>=.005?'+':x<=-.005?'−':'')+Math.abs(x).toFixed(2),pc=x=>(x*100).toFixed(x>0&&x<.1?1:0)+'%';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let log=load('ev-log',[]),set=load('ev-set',{street:'Any',type:'any',quiz:false}),sp,st={},pre=null,sel,ses=load('ev-ses',null);
+const COL=['#10173a','#d62b1b','#1c57e0','#0c7d45'],SUIT=['M50 5C30 32 8 44 8 64c0 20 26 26 36 10-1 12-5 17-12 21h36c-7-4-11-9-12-21 10 16 36 10 36-10C92 44 70 32 50 5z','M50 92C20 66 6 50 6 31 6 6 38 0 50 26 62 0 94 6 94 31c0 19-14 35-44 61z','M50 4 88 50 50 96 12 50z','M50 5a22 22 0 0 0-19 33A22 22 0 1 0 44 74c-1 11-5 17-12 21h36c-7-4-11-10-12-21a22 22 0 1 0 13-36A22 22 0 0 0 50 5z'],SN=['spades','hearts','diamonds','clubs'];
+const card=c=>`<div class="card" role="img" aria-label="${P.R[c>>2].replace('T','10')} of ${SN[c&3]}" style="color:${COL[c&3]}">${P.R[c>>2].replace('T','10')}<svg viewBox="0 0 100 100"><path fill="currentColor" d="${SUIT[c&3]}"/></svg></div>`;
+// one face per opponent type
+const FACE={
+nit:['#7d8bbd','#f1c9a5','<path d="M22 40q28-26 56 0V28Q50 6 22 28z" fill="#c9cede"/><g fill="none" stroke="#10173a" stroke-width="4"><circle cx="38" cy="50" r="9"/><circle cx="62" cy="50" r="9"/><path d="M47 50h6M42 70h16"/></g>'],
+reg:['#0f7a5a','#d99b6c','<path d="M22 36Q24 12 50 12t28 24h16v7H22z" fill="#e8412c"/><path d="M27 45h46v6q-4 9-12 8-8 0-11-9-3 9-11 9-8 0-12-8z" fill="#10173a"/><path d="M42 70q9 4 16-2" fill="none" stroke="#10173a" stroke-width="4"/>'],
+station:['#ffcf3f','#8d5a3b','<path d="M22 46Q18 12 50 12t28 34q-8-18-28-18T22 46z" fill="#2a1710"/><circle cx="39" cy="49" r="4" fill="#10173a"/><circle cx="61" cy="49" r="4" fill="#10173a"/><path d="M36 62q14 16 28 0z" fill="#fff"/><path d="M20 52Q14 8 50 8t30 44" fill="none" stroke="#e8412c" stroke-width="5"/><rect x="15" y="44" width="11" height="19" rx="5" fill="#e8412c"/><rect x="74" y="44" width="11" height="19" rx="5" fill="#e8412c"/>'],
+maniac:['#e8412c','#f6d3b8','<path d="M20 44 14 20l14 6 4-20 14 14L58 4l8 18 18-8-4 30q-10-14-30-14T20 44z" fill="#ff8f1f"/><path d="M30 42l14 5M70 42l-14 5" stroke="#10173a" stroke-width="4"/><circle cx="39" cy="52" r="4" fill="#10173a"/><circle cx="61" cy="52" r="4" fill="#10173a"/><path d="M32 62h36q-4 16-18 16T32 62z" fill="#fff" stroke="#10173a" stroke-width="3"/>']};
+const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}</svg>`};
+const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[26,38],[63,21],[74,38],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
+function table(){
+ const h=P.POS.indexOf(sp.hero);let o='';
+ P.POS.forEach((p,i)=>{const k=(i-h+6)%6,s=sp.seats[p],at=a=>`left:${a[k][0]}%;top:${a[k][1]}%`;
+  if(k)o+=`<div class="seat ${s.st}" style="${at(XY)}">${face(s.st==='in'?sp.type:0)}<b>${p}<span>${s.st==='fold'?'Folded':s.stack?n1(s.stack):'All-in'}</span></b></div>`;
+  if(s.bet)o+=`<div class="bet" style="${at(BXY)}"><i></i>${n1(s.bet)}</div>`;
+  if(p==='BTN')o+=`<div class="dealer" style="${at(DXY)}" title="Dealer button">D</div>`});
+ o+=`<div id="mid"><div class="cards">${sp.board.map(card).join('')}</div><div class="big">Pot ${n1(sp.pot)} bb</div></div><div id="hero"><div class="cards">${sp.hand.map(card).join('')}</div><b>You, ${sp.hero}: ${n1(sp.stack)} bb</b></div>`;
+ $('table').innerHTML=o;
+}
+const JAMS={nit:'Only moves all-in with strong hands',reg:'Moves all-in with a sensible range',station:'Moves all-in with too many hands',maniac:'Moves all-in with far too many hands'},CALLS={nit:'Calls all-ins with too few hands',reg:'Calls all-ins with a sensible range',station:'Calls all-ins with too many hands',maniac:'Calls all-ins with far too many hands'};
+const newSeed=()=>Math.floor(Math.random()*4294967296);
+const lossOf=o=>sp.best.ev-o.ev,close=o=>lossOf(o)<=Math.max(.05,sp.pot*.01);
+function show(){
+ const T=P.TYPES[sp.type];table();
+ $('hist').innerHTML=sp.hist.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ $('read').innerHTML=`<b>${sp.typeWho}: ${T.name}.</b> ${sp.kind==='calljam'?JAMS[sp.type]:sp.street==='Preflop'?CALLS[sp.type]:T.note}.`+(sp.made?` You have <b>${/^(Pair|High|Straight|Flush|Full)/.test(sp.made)?'a ':''}${sp.made.toLowerCase()}</b>.`:'');
+ $('acts').innerHTML=sp.opts.map((o,i)=>`<button class="act" data-i="${i}">${o.label}</button>`).join('');
+ const picked=st.pick!=null,quiz=picked&&st.stage==='quiz',done=picked&&!quiz;
+ $('ask').hidden=picked;$('quiz').hidden=!quiz;$('verdict').hidden=!done;$('why').hidden=!done&&!st.peek;$('calc').hidden=!done;$('peek').hidden=!!st.peek;
+ if(quiz)askQuiz();else if(done)reveal();else if(st.peek)grid(null);
+}
+function deal(seed,f,replay){f=f||{street:set.street,type:set.type};sp=pre&&pre.seed===seed?pre:P.makeSpot(seed,f.street,f.type);pre=null;st={seed,f,replay:!!replay};show()}
+function next(){const hit=pre&&pre.k===set.street+set.type;deal(hit?pre.seed:newSeed());if(matchMedia('(max-width:940px)').matches)scrollTo(0,0)}
+function warm(){if(!pre)setTimeout(()=>{if(pre)return;const s=newSeed();pre=P.makeSpot(s,set.street,set.type);pre.k=set.street+set.type},60)}
+const quizOpt=()=>{const o=sp.opts[st.pick];return o.id==='fold'?sp.opts[1]:o};
+function choose(i){if(st.pick!=null||!sp.opts[i])return;st.pick=i;st.stage=set.quiz?'quiz':'done';
+ if(!st.replay){const o=sp.opts[i],last=log[log.length-1];if(!ses||last&&last.n===ses&&Date.now()-last.t>108e5){ses=Date.now();save('ev-ses',ses)}log.push({n:ses,v:+o.ev.toFixed(3),x:+sp.best.ev.toFixed(3),c:sp.opts[0].id==='fold'?1:0,s:st.seed,f:st.f,t:Date.now(),k:sp.street,p:sp.hero,o:sp.type,l:close(o)?0:+lossOf(o).toFixed(3),h:sp.hand,b:sp.board,m:o.label,r:sp.best.label});log=log.slice(-3000);save('ev-log',log);stats()}
+ show();if(set.quiz)$('qa').focus({preventScroll:true});warm()}
+function askQuiz(){const o=quizOpt(),r=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;$('qh').textContent=`What’s the EV of “${o.label}”?`;$('qa').value=st.q||'';$('qe').textContent='';
+ $('given').innerHTML=r('Pot now',n1(sp.pot)+' bb')+(o.risk?r('You put in',n1(o.risk)+' bb'):'')+(o.F||o.id!=='call'&&o.id!=='check'?r('Chance they fold',(o.F*100).toFixed(1)+'%'):'')+r(o.id==='call'||o.id==='check'?'Your equity':'Your equity when called',(o.eq*100).toFixed(1)+'%')+r('Final pot'+(o.risk&&o.id!=='call'?' when called':''),n1(o.fin)+' bb')}
+function endQuiz(skip){const o=quizOpt();if(!skip){const v=parseFloat($('qa').value.replace(/[−–]/g,'-').replace(',','.'));if(!isFinite(v)){$('qe').textContent='Type a number, such as 2.5 or -1.';return}
+  st.guess=v;st.gok=Math.abs(v-o.ev)<=Math.max(.3,Math.abs(o.ev)*.05);const e=log[log.length-1];if(!st.replay&&e&&e.s===st.seed){e.q=st.gok?1:0;save('ev-log',log);stats()}}
+ st.stage='done';show();$('next').focus({preventScroll:true})}
+function why(){
+ const b=sp.best,call=sp.opts.find(o=>o.id==='call'),ck=sp.opts.find(o=>o.id==='check'),be=b.risk/(b.risk+b.P);
+ if(b.id==='fold'){if(call)return `Calling needs ${pc(call.risk/call.fin)} equity and you have ${pc(call.eq)}.`+(sp.opts.length>2?' Raising doesn’t get enough folds to make up for it.':'');return `They fold ${pc(sp.opts[1].F)} of the time, and your ${pc(sp.opts[1].eq)} equity when called isn’t enough to cover the rest.`}
+ if(b.id==='call')return `You need ${pc(b.risk/b.fin)} equity and have ${pc(b.eq)}.`+(sp.opts.length>2?` If you raise, your equity against the hands that continue is ${pc(sp.opts[2].eq)}.`:'');
+ if(b.id==='check'){const x=sp.opts[1];return `You have ${pc(b.eq)} equity against everything, but only ${pc(x.eq)} against the hands that call even a small bet.`}
+ const base=ck||call;
+ if(b.id==='jam')return b.F>=be?`They fold ${pc(b.F)}, and you only need ${pc(be)} for this to profit with no equity at all.`:`Folds alone (${pc(b.F)}) don’t cover it, but you still have ${pc(b.eq)} equity when called.`;
+ if(b.eq>=.5)return `This is a value bet: worse hands continue, and you still have ${pc(b.eq)} equity when they do.`;
+ if(b.F>=be)return `Mostly a bluff: they fold ${pc(b.F)} and you need ${pc(be)} to profit. ${ck?'Checking':'Calling'} would rely on ${pc(base.eq)} equity.`;
+ return `Neither part is enough alone: ${pc(b.F)} folds plus ${pc(b.eq)} equity when called add up to the best EV.`}
+function reveal(){
+ const o=sp.opts[st.pick],l=lossOf(o),ok=close(o),rel=l/sp.pot;
+ $('vh').textContent=ok?(o===sp.best?'Best play':'Just as good'):rel<.05?'Close':rel<.15?'Costs a little':'Expensive';
+ $('vh').style.color=ok?'var(--win)':rel<.05?'var(--ink)':'var(--lose)';
+ let t=(ok?'':`You gave up ${n2(l)} bb against “${sp.best.label}”. `)+why();
+ if(st.guess!=null)t+=` Your EV estimate of ${sg(st.guess)||0} was ${st.gok?'right':'off'}: “${quizOpt().label}” is ${sg(quizOpt().ev)}.`;
+ $('vt').textContent=t;
+ const ev=sp.opts.map(x=>x.ev),lo=Math.min(0,...ev),hi=Math.max(.01,...ev),W=hi-lo,z=-lo/W*100;
+ $('opts').innerHTML=sp.opts.map((x,i)=>{const w=Math.abs(x.ev)/W*100;return `<button class="opt" data-i="${i}"><b>${x.label}${i===st.pick?'<small>Your pick</small>':''}</b><span class="bar" style="--z:${z}%"><i class="${x===sp.best?'best':x.ev<0?'neg':''}" style="left:${x.ev<0?z-w:z}%;width:${w}%"></i></span><b>${sg(x.ev)}</b></button>`}).join('');
+ if(sel==null||st.sel==null)st.sel=sp.opts[st.pick].id==='fold'?1:st.pick;detail(st.sel)}
+function detail(i){
+ st.sel=sel=i;const o=sp.opts[i];document.querySelectorAll('.opt').forEach((e,k)=>e.setAttribute('aria-pressed',k===i));
+ $('ch').textContent=`Where ${sg(o.ev)} comes from: ${o.label}`;
+ if(o.id==='fold'){$('strip').innerHTML='<i class="f" style="width:100%">Fold, 100%</i>';$('tb').innerHTML='<tr><td>You fold</td><td>100%</td><td>0</td><td>0</td></tr>';$('tf').innerHTML='<tr><td colspan="3">EV</td><td>0.00</td></tr>';$('how').hidden=true;$('facts').innerHTML='<p>Folding costs nothing more. Every other option has to beat zero.</p>';grid(sp.opts[1]);return}
+ const bet=o.id!=='call'&&o.id!=='check',c=1-o.F,R=[];
+ if(bet)R.push(['f','They fold',o.F,o.P]);
+ R.push(['w',bet?'Called, you win':'You win',c*o.eq,o.fin-o.risk],['l',bet?'Called, you lose':'You lose',c*(1-o.eq),-o.risk]);
+ $('strip').innerHTML=R.map(r=>`<i class="${r[0]}" style="width:${r[2]*100}%">${r[2]>.13?`${{f:'Fold',w:'Win',l:'Lose'}[r[0]]} ${pc(r[2])}`:''}</i>`).join('');
+ $('tb').innerHTML=R.map(r=>`<tr><td>${r[1]}</td><td>${(r[2]*100).toFixed(1)}%</td><td>${r[3]>0?'+':r[3]<0?'−':''}${n1(Math.abs(r[3]))}</td><td>${sg(r[2]*r[3])}</td></tr>`).join('');
+ $('tf').innerHTML=`<tr><td colspan="3">EV in bb</td><td>${sg(o.ev)}</td></tr>`;
+ const F=[];
+ if(o.id==='check')F.push(`EV = equity × pot = ${pc(o.eq)} × ${n1(o.P)}. There’s nothing to lose, so a check is never below zero.`);
+ else if(o.id==='call')F.push(`<b>Pot odds:</b> ${n1(o.risk)} ÷ ${n1(o.fin)} = ${pc(o.risk/o.fin)} equity needed. You have ${pc(o.eq)}.`);
+ else F.push(`<b>As a pure bluff:</b> ${n1(o.risk)} ÷ (${n1(o.risk)} + ${n1(o.P)}) = ${pc(o.risk/(o.risk+o.P))} folds needed. You get ${pc(o.F)}.`,`<b>When called:</b> ${n1(o.risk)} ÷ ${n1(o.fin)} = ${pc(o.risk/o.fin)} equity needed to profit from that part. You have ${pc(o.eq)}.`);
+ F.push('<span style="color:var(--soft)">Ties count as a share of each. Percentages are rounded.</span>');
+ $('facts').innerHTML=F.map(x=>`<p>${x}</p>`).join('');how(o,bet);grid(o)}
+const TW={reg:'balanced player',nit:'nit, who calls too little',station:'calling station',maniac:'maniac, who calls a bit too much'};
+function how(o,bet){ // every step, from pot size to the final sum
+ const S=[],p1=x=>(x*100).toFixed(1)+'%',T=P.TYPES[sp.type],k=o.callers,theirs=o.fin-o.P-o.risk;$('how').hidden=false;
+ const tab=(h,rows,foot)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>${foot?`<tfoot><tr>${foot.map(x=>`<td>${x}</td>`).join('')}</tr></tfoot>`:''}</table>`;
+ let s=`<p>The pot is ${n1(o.P)}`+(sp.vbet?`, including their ${n1(sp.vbet)} bet`:'')+'.';
+ if(o.risk)s+=` You put in ${n1(o.risk)}.`+(bet?` If you’re called${k?', on average':''} they add ${n1(theirs)}, so the final pot is ${n1(o.P)} + ${n1(o.risk)} + ${n1(theirs)} = ${n1(o.fin)}.`:` The final pot is ${n1(o.P)} + ${n1(o.risk)} = ${n1(o.fin)}.`);else s+=' Checking adds nothing to it.';
+ S.push(['The money',s+'</p>'+(k&&k.length>1?'<p>The average varies by caller, because a blind who calls has already put money in.</p>':'')]);
+ if(sp.mix&&o.id==='call')S.push(['What they’re betting',`<p>They bet ${n1(o.tot)} combinations: about ${n1(sp.mix[0])} strong hands for value and ${n1(sp.mix[1])} bluffs or draws. That makes ${p1(sp.mix[1]/o.tot)} bluffs.</p>`]);
+ if(bet){
+  if(k)S.push(['How often everyone folds',`<p>Each player calls with a set share of hands. “First to call” also needs everyone before them to fold.</p>`+tab(['Player','Calls with','First to call'],k.map(c=>[c[0],p1(c[1]),p1(c[2])]),['Everyone folds','',p1(o.F)])]);
+  else if(o.frac){const raw=o.base*o.typeX*o.streetX;S.push(['How often they fold',`<p>To stop any two cards profiting, they must continue pot ÷ (pot + your bet) = ${n1(o.P)} ÷ ${n1(o.P+o.risk)} = ${p1(o.base)} of the time.</p><p>`+(o.typeX!==1?`Multiply by ${o.typeX} for a ${TW[sp.type]}. `:'')+(o.streetX!==1?`Multiply by ${o.streetX} because hands with cards to come fold less to a raise. `:'')+(o.typeX!==1||o.streetX!==1?`That gives ${p1(raw)}${Math.abs(raw-o.frac)>.001?`, capped at ${p1(o.frac)}`:''}. `:'')+`Their strongest hands and draws continue: ${n1(o.cont)} of ${n1(o.tot)} combinations. They fold the other ${p1(o.F)}.</p>`])}
+  else S.push(['How often they fold',`<p>${sp.vill} raised with ${o.tot} possible combinations and continues with the strongest ${o.cont}. ${o.cont} ÷ ${o.tot} = ${p1(1-o.F)}, so they fold ${p1(o.F)}.</p>`])}
+ const run={Flop:'all 990 possible turn and river cards',Turn:'all 44 possible river cards'}[sp.street];
+ if(k)S.push([`Your equity when called`,`<p>Equity is your share of the final pot. It’s simulated against each player’s calling range, then averaged with more weight on likelier callers and bigger pots.</p>`+tab(['Caller','Weight','Your equity','Adds'],(w=>k.map(c=>[c[0],p1(c[2]*c[4]/w),p1(c[3]),p1(c[2]*c[4]/w*c[3])]))(k.reduce((t,c)=>t+c[2]*c[4],0)),['Equity','','',p1(o.eq)])]);
+ else S.push([bet?'Your equity when called':'Your equity',`<p>Equity is your share of the final pot. ${sp.street==='River'?'All the cards are out, so each hand they can have either beats you, loses or ties.':run?`For each hand they can have, it’s your share across ${run}.`:'It’s simulated over 120,000 random boards.'} Then average by how often they have each hand:</p>`+tab(['They have','Share','Your equity','Adds'],[...o.groups].sort((a,b)=>b[1]-a[1]).map(g=>[g[0],p1(g[1]),p1(g[2]),p1(g[1]*g[2])]),['Equity','','',p1(o.eq)])]);
+ const ec=o.eq*o.fin-o.risk;let f;
+ if(o.id==='check')f=`<p>EV = equity × pot</p><p>= ${p1(o.eq)} × ${n1(o.P)}</p><p><b>= ${sg(o.ev)} bb</b></p>`;
+ else if(!bet)f=`<p>EV = equity × final pot − your call</p><p>= ${p1(o.eq)} × ${n1(o.fin)} − ${n1(o.risk)}</p><p>= ${n2(o.eq*o.fin)} − ${n1(o.risk)}</p><p><b>= ${sg(o.ev)} bb</b></p>`;
+ else f=`<p>EV = fold % × pot + call % × (equity × final pot − your bet)</p><p>= ${p1(o.F)} × ${n1(o.P)} + ${p1(1-o.F)} × (${p1(o.eq)} × ${n1(o.fin)} − ${n1(o.risk)})</p><p>= ${n2(o.F*o.P)} + ${p1(1-o.F)} × ${sg(ec)}</p><p>= ${n2(o.F*o.P)} ${ec<0?'−':'+'} ${n2(Math.abs((1-o.F)*ec))}</p><p><b>= ${sg(o.ev)} bb</b></p>`;
+ S.push(['Put it together',`<div class="sum">${f}</div>`]);
+ $('how').innerHTML='<h2>The full calculation</h2>'+S.map(([h,b],i)=>`<div><h3>${i+1}. ${h}</h3>${b}</div>`).join('')}
+function grid(o){
+ const plain=!o||o.id==='call'||o.id==='check',src=o?o.grid:(sp.opts.find(x=>x.id==='call'||x.id==='check')||sp.opts[1]).grid,pre2=!o&&!sp.opts.some(x=>x.id==='call'||x.id==='check'),g=src||{};
+ $('gh').textContent=(plain&&sp.street!=='Preflop')||sp.kind==='calljam'?sp.rangeNote:sp.street==='Preflop'?sp.rangeNote:`${sp.vill}’s response to “${o.label}”`;
+ let h='';for(let a=12;a>=0;a--)for(let b=12;b>=0;b--){const n=a===b?P.R[a]+P.R[a]:a>b?P.R[a]+P.R[b]+'s':P.R[b]+P.R[a]+'o',q=g[n],t=q?q[0]+q[1]:0,two=!plain||pre2;
+  if(t<.02)h+=`<i>${n}</i>`;else{const y=q[0]/t*100;const full=Math.min(1,t/P.COMBOS[n].length),al=two?1:.45+.55*full;
+   h+=`<i class="on" title="${n}: ${two?`continues ${y.toFixed(0)}%`:`${t.toFixed(1)} combos`}" style="background:${two?`linear-gradient(0deg,var(--lose) ${y}%,var(--fold) ${y}%)`:`color-mix(in srgb,var(--lose) ${al*100}%,var(--zone))`}${al<.7?';color:var(--ink)':''}">${n}</i>`}}
+ $('grid').innerHTML=h;
+ $('key').innerHTML=(!plain||pre2)?'<span style="--c:var(--lose)">Continues</span><span style="--c:var(--fold)">Folds</span><span style="--c:var(--line)">Not in range</span>':'<span style="--c:var(--lose)">In range (paler: only some suits)</span><span style="--c:var(--line)">Not in range</span>'}
+const small=c=>`${P.R[c>>2]}${'♠♥♦♣'[c&3]}`;
+const avgL=a=>a.reduce((t,x)=>t+x.l,0)/a.length,bestP=a=>a.filter(e=>!e.l).length/a.length;
+function score(){
+ const a=ses?log.filter(e=>e.n===ses):[],N=a.length;let run=0,top=0;for(const e of a){run=e.l?0:run+1;top=Math.max(top,run)}
+ const lost=a.reduce((t,e)=>t+e.l,0),won=a.reduce((t,e)=>t+e.v,0),max=a.reduce((t,e)=>t+e.x,0),q=a.filter(e=>e.q!=null);
+ $('bar').innerHTML=`<b>Session</b><span>${N} ${N===1?'hand':'hands'}</span>`+(N?`<span>${pc(bestP(a))} best plays</span><span>Streak ${run}</span><span>${n2(lost)} bb given up</span>`:'<span>Play a hand to start scoring</span>')+'<a href="#score">Scoreboard</a>';
+ const big=(b,s)=>`<div><b class="big">${b}</b><span>${s}</span></div>`,old={};log.forEach(e=>{if(e.n!==ses||!ses)(old[e.n||0]||=[]).push(e)});
+ const past=Object.entries(old).sort((x,y)=>y[0]-x[0]).slice(0,8),d=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ $('sc').innerHTML=(N?`<div class="nums">${big(sg(won)||0,`bb EV won, of ${sg(max)} possible`)}${big(n2(lost),'bb given up')}${big(pc(bestP(a)),`best plays, ${a.filter(e=>!e.l).length} of ${N}`)}${big(top,`longest streak, now ${run}`)}${q.length?big(q.filter(e=>e.q).length+'/'+q.length,'EV quizzes right'):''}</div><p style="margin:20px 0 6px;color:var(--soft)">${N>60?'Your last 60 hands':'Each hand'} in order. Green is a best play, red gave up EV, and taller red cost more.</p><div id="run" style="align-items:end">${(z=>z.map(e=>`<i title="${e.p}, ${e.k.toLowerCase()}: ${e.m}${e.l?`, gave up ${n2(e.l)} bb`:', best play'}" style="background:var(--${e.l?'lose':'win'});height:${e.l?14+Math.min(26,e.l*4):14}px"></i>`).join(''))(a.slice(-60))}</div>`:'<p style="color:var(--soft)">No hands yet this session.</p>')
+ +(past.length?`<h3 style="font-size:17px;margin:26px 0 4px">Earlier sessions</h3><table style="max-width:720px"><thead><tr><th>Started</th><th>Hands</th><th>Best plays</th><th>Given up per hand</th></tr></thead><tbody>${past.map(([k,x])=>`<tr><td>${+k?d(+k):'Before sessions were added'}</td><td>${x.length}</td><td>${pc(bestP(x))}</td><td>${n2(avgL(x))} bb</td></tr>`).join('')}</tbody></table>`:'')}
+const ag=l=>/^(Bet|Raise|All-in)/.test(l),canFold=e=>e.c!=null?!!e.c:!/^(Check|Bet)/.test(e.m)&&!/^(Check|Bet)/.test(e.r);
+const slip=e=>!e.l?null:e.m==='Fold'?'overfold':ag(e.m)?(ag(e.r)?'size':'overbet'):e.r==='Fold'?'overcall':'missed';
+const NOTE={overfold:['You fold hands worth playing','Before folding, compare your equity with the pot odds: your call ÷ the final pot.'],overcall:['You call when you should fold','Work out the equity you need first. If you can’t name enough worse hands they’d bet, let it go.'],overbet:['You bet or raise when it doesn’t pay','Ask what worse hands call and what better hands fold. If neither is likely, check or call.'],missed:['You miss chances to bet or raise','When worse hands will call, or they fold often enough, betting beats checking or calling.'],size:['You pick the wrong bet size','Go bigger with strong hands against players who call a lot. Go smaller when only strong hands will call.']};
+const VS={nit:'They fold a lot, so bluff more. Believe them when they bet.',reg:'They’re balanced, so stick to pot odds and good value bets.',station:'They rarely fold, so stop bluffing and bet good hands bigger.',maniac:'They bluff a lot, so call them down lighter.'},VN={nit:'nits',reg:'regulars',station:'calling stations',maniac:'maniacs'};
+const STY={'0,0':['Balanced','Your mistakes don’t lean one way: you’re not clearly too tight, loose, passive or aggressive.'],'-1,0':['Tight','You give up on hands that are worth continuing with.'],'1,0':['Loose','You stay in with hands that should be folded.'],'0,1':['Aggressive','You bet and raise more than the spots call for.'],'0,-1':['Passive','You check and call where betting or raising makes more.'],'-1,-1':['Tight and passive','You wait for strong hands, and don’t bet them enough. Poker players call this a nit.'],'-1,1':['Tight and aggressive','You fold a bit too much, but attack when you play. Many winning players start here.'],'1,-1':['Loose and passive','You see too many hands through by calling. Poker players call this a calling station.'],'1,1':['Loose and aggressive','You play too many hands and push them hard. Taken too far, that’s a maniac.']};
+function player(){
+ const a=log.slice(-200),N=a.length,need=20;if(N<need){$('pl').innerHTML=`<p style="max-width:62ch;color:var(--soft)">Play ${need-N} more ${need-N===1?'hand':'hands'} and you’ll get a first read on your style here: tight or loose, passive or aggressive, and what to work on.</p>`;return}
+ const G={};a.forEach(e=>{const s=slip(e);if(s)(G[s]||=[]).push(e)});const c=k=>(G[k]||[]).length;
+ const fs=a.filter(canFold),loose=fs.filter(e=>e.l&&e.r==='Fold').length-c('overfold'),agg=c('overbet')-c('missed'),lean=(x,n)=>Math.abs(x)>=3&&Math.abs(x)/n>=.08?Math.sign(x):0;
+ const lx=lean(loose,Math.max(1,fs.length)),ay=lean(agg,N),[nm,tx]=STY[lx+','+ay],pos=(x,n)=>50+Math.max(-42,Math.min(42,x/Math.max(1,n)*140));
+ const notes=Object.entries(G).filter(([,v])=>v.length>1).map(([k,v])=>[NOTE[k][0],v.reduce((t,e)=>t+e.l,0),`${v.length} of your last ${N} hands.`+(w=>new Set(a.map(e=>e.k)).size>1&&w[1]>1&&w[1]/v.length>=.5?` Mostly ${w[0]==='Preflop'?'preflop':'on the '+w[0].toLowerCase()}.`:'')(['Preflop','Flop','Turn','River'].map(s=>[s,v.filter(e=>e.k===s).length]).sort((x,y)=>y[1]-x[1])[0]),NOTE[k][1]]).sort((x,y)=>y[1]-x[1]).slice(0,3);
+ const vs=Object.keys(VS).map(k=>[k,a.filter(e=>e.o===k)]).filter(x=>x[1].length>=8).sort((x,y)=>avgL(y[1])-avgL(x[1]))[0];
+ if(vs&&avgL(vs[1])>1.4*avgL(a))notes.push([`You struggle most against ${VN[vs[0]]}`,vs[1].reduce((t,e)=>t+e.l,0),`${n2(avgL(vs[1]))} bb given up per hand, against ${n2(avgL(a))} overall.`,VS[vs[0]]]);
+ const st=['Preflop','Flop','Turn','River'].map(s=>[s,a.filter(e=>e.k===s)]).filter(x=>x[1].length>=6).sort((x,y)=>bestP(y[1])-bestP(x[1]))[0];
+ $('pl').innerHTML=`<div class="two"><div><div id="map" role="img" aria-label="Your style: ${nm}"><span style="left:50%;top:8px;transform:translateX(-50%);background:var(--zone);padding:0 6px">Aggressive</span><span style="left:50%;bottom:8px;transform:translateX(-50%);background:var(--zone);padding:0 6px">Passive</span><span style="left:10px;top:50%;transform:translateY(-50%);background:var(--zone);padding:0 4px">Tight</span><span style="right:10px;top:50%;transform:translateY(-50%);background:var(--zone);padding:0 4px">Loose</span><i style="left:${pos(loose,fs.length)}%;top:${100-pos(agg,N)}%"></i></div></div>
+ <div><p class="big" style="font-size:36px;font-weight:800">${nm}</p><p style="margin:8px 0 10px;max-width:62ch">${tx} ${N<60?`This is an early read from ${N} hands, so expect it to move.`:`Based on your last ${N} hands.`}</p>${notes.map(x=>`<div class="note"><div><span>${x[0]}</span><span style="color:var(--lose);white-space:nowrap">−${n2(x[1])} bb</span></div><p style="color:var(--soft)">${x[2]}</p><p>${x[3]}</p></div>`).join('')}${st&&bestP(st[1])>=.5?`<div class="note"><div><span>Your strongest street: ${st[0].toLowerCase()}</span><span style="color:var(--win)">${pc(bestP(st[1]))}</span></div><p style="color:var(--soft)">Best plays in ${st[1].filter(e=>!e.l).length} of ${st[1].length} hands.</p></div>`:''}<p style="color:var(--soft);font-size:15px;margin-top:12px;max-width:64ch">The centre of the map is the trainer’s best play. Its opponents never re-raise, so it may call you a little more passive than you are.</p></div></div>`}
+function stats(){score();player();
+ const b=$('sbody');if(!log.length){b.innerHTML='<p style="color:var(--soft);max-width:60ch">Play a few hands. This will show how much EV you give up by position, street and opponent, with your costliest hands to replay.</p>';return}
+ const avg=a=>a.reduce((t,x)=>t+x.l,0)/a.length,by=(k,ks,nm=x=>x)=>{const R=ks.map(v=>[nm(v),log.filter(e=>e[k]===v)]).filter(r=>r[1].length),m=Math.max(.01,...R.map(r=>avg(r[1])));return R.map(([n,a])=>`<div class="lk"><b>${n}</b><i style="width:${avg(a)/m*100}%"></i><span>${n2(avg(a))} (${a.length})</span></div>`).join('')};
+ const q=log.filter(e=>e.q!=null),w=log.filter(e=>e.l>0).sort((a,c)=>c.l-a.l).slice(0,5),SH={nit:'Nit',reg:'Regular',station:'Station',maniac:'Maniac'};
+ b.innerHTML=`<div class="nums"><div><b class="big">${log.length}</b><span>${log.length===1?'hand':'hands'} played</span></div><div><b class="big">${pc(log.filter(e=>!e.l).length/log.length)}</b><span>best plays</span></div><div><b class="big">${n2(avg(log))}</b><span>bb given up per hand</span></div>${q.length?`<div><b class="big">${q.filter(e=>e.q).length}/${q.length}</b><span>EV quizzes right</span></div>`:''}</div>
+ <div class="cols" style="margin-top:28px"><div><h3>Average bb given up, by position (hands)</h3>${by('p',P.POS)}</div><div><h3>By street and opponent</h3>${by('k',['Preflop','Flop','Turn','River'])}<div style="height:12px"></div>${by('o',Object.keys(SH),x=>SH[x])}</div><div><h3>Costliest hands</h3>${w.length?w.map(e=>`<button class="plain miss" data-t="${e.t}"><span>${[...e.h].sort((a,c)=>c-a).map(small).join(' ')} on ${e.p}, ${e.k.toLowerCase()}</span><b>−${n2(e.l)}</b></button>`).join(''):'<p style="color:var(--soft)">None yet.</p>'}<button class="plain" id="wipe" style="margin-top:6px">Clear history</button></div></div>`}
+$('acts').onclick=e=>{const b=e.target.closest('.act');if(b)choose(+b.dataset.i)};
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)detail(+b.dataset.i)};
+$('peek').onclick=()=>{st.peek=true;show()};$('next').onclick=next;$('fresh').onclick=()=>{ses=Date.now();save('ev-ses',ses);stats();if(st.pick!=null)deal(newSeed());scrollTo(0,0)};
+$('qf').onsubmit=e=>{e.preventDefault();endQuiz()};$('qs').onclick=()=>endQuiz(true);$('qa').oninput=e=>st.q=e.target.value;
+$('sbody').onclick=e=>{const m=e.target.closest('.miss');if(m){const x=log.find(l=>l.t===+m.dataset.t);deal(x.s,x.f,true);scrollTo(0,0)}
+ if(e.target.id==='wipe'){if(e.target.dataset.sure){log=[];ses=null;save('ev-log',log);save('ev-ses',ses);stats()}else{e.target.dataset.sure=1;e.target.textContent='Click again to clear everything'}}};
+const sync=()=>{$('fStreet').value=set.street;$('fType').value=set.type;$('fQuiz').checked=set.quiz};
+for(const i of ['fStreet','fType','fQuiz'])$(i).onchange=()=>{set={street:$('fStreet').value,type:$('fType').value,quiz:$('fQuiz').checked};save('ev-set',set);if(i!=='fQuiz'){pre=null;if(st.pick==null)deal(newSeed())}};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName))return;if(/^[1-5]$/.test(e.key))choose(e.key-1);else if(e.key.toLowerCase()==='n'&&st.stage==='done')next()});
+const start=d=>{sync();stats();if(d&&d.st&&d.st.seed!=null){sp=P.makeSpot(d.st.seed,d.st.f.street,d.st.f.type);st=d.st;sel=st.sel;show()}else deal(newSeed())};
+const hot=window.claude?.hot;hot?.snapshot(()=>({st}));
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}</script></body></html>
