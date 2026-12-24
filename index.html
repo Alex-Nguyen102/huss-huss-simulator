@@ -66,8 +66,10 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 #faces span{background:var(--rail);color:#fff;padding:7px 4px}#faces button[aria-pressed=true]{border-color:var(--chip)}#faces button[aria-pressed=true] span{background:var(--chip);color:var(--cink)}
 #bio{background:var(--bg);color:var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 8px 0 var(--shade)}#bio .top{background:var(--c);height:210px;display:grid;justify-items:center;align-items:end}#bio .top svg{width:210px;display:block}
 #bio .txt{padding:20px 22px 24px;display:grid;gap:12px}#bio .tag{font-weight:700;color:var(--lose)}#bio .go{width:100%}
+.pet{border-top:1px solid var(--line);padding-top:12px}.pet h3{font-size:17px;margin:0 0 2px}
 .st{display:grid;grid-template-columns:6em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:15px}.st div{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.st i{display:block;height:100%;background:var(--win)}.st b{text-align:right;font-variant-numeric:tabular-nums}
 body.picking>:not(#pick){display:none!important}body:not(.picking)>#pick{display:none}
+#quit{background:none;color:#fff;border:1px solid var(--fline);border-radius:8px;min-height:44px;padding:0 14px;font-weight:600}#quit:hover{background:var(--field)}#recap{margin-top:10px;font-weight:600}
 #swap{background:var(--field);color:#fff;border:1px solid var(--fline);border-radius:8px;min-height:44px;padding:0 12px 0 6px;display:flex;gap:6px;align-items:center;font-weight:600}#swap svg{width:36px;height:36px}
 #side{padding:26px max(3vw,16px);display:flex;flex-direction:column;gap:16px}
 #hist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}#hist dt{font-weight:700}#hist dd{margin:0;color:var(--soft)}#hist dt:nth-last-of-type(1),#hist dd:last-child{color:var(--ink);font-weight:600}
@@ -122,12 +124,13 @@ details{color:var(--soft);font-size:15px}summary{cursor:pointer;min-height:44px;
 @media(max-width:760px){#pick{padding-top:18px}.who{grid-template-columns:minmax(0,1fr);gap:20px}#faces{gap:8px}#faces button{font-size:16px}#bio .top{height:150px}#bio .top svg{width:150px}}
 @media(max-width:480px){h1{font-size:27px;width:100%}header label{font-size:14px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.opt{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.6em;padding:4px 6px}#why{gap:28px}.seat{width:19cqw}}
 </style></head><body class="picking">
-<section id="pick"><div><header><h1>HUSS HUSS Simulator</h1><p>Choose who you’re playing as. The others will be your opponents.</p></header>
+<section id="pick"><div><header><h1>HUSS HUSS Simulator</h1><p>Choose who you’re playing as. The others will be your opponents.</p><p id="recap" role="status" hidden></p></header>
 <div class="who"><div id="faces"></div><div id="bio" aria-live="polite"></div></div></div></section>
 <header><h1>HUSS HUSS Simulator</h1>
 <label><span class="sr">Street</span><select id="fStreet" aria-label="Street"><option value="Any">Any street</option><option>Preflop</option><option>Flop</option><option>Turn</option><option>River</option></select></label>
 <label><span class="sr">Opponent</span><select id="fType" aria-label="Opponent"><option value="any">Anyone</option></select></label>
 <button id="swap" aria-label="Change character"></button>
+<button id="quit">Quit</button>
 <label><input type="checkbox" id="fXmas"> Christmas</label>
 <label><input type="checkbox" id="fQuiz"> Quiz me on the EV</label></header>
 <div id="bar" aria-label="Session score"></div>
@@ -166,14 +169,14 @@ maniac:['#e8412c','#f6d3b8','<path d="M20 44 14 20l14 6 4-20 14 14L58 4l8 18 18-
 const HAT='<g class="hat"><path d="M22 27Q30-2 62 2q24 4 26 28-8-12-14-10l3 9z" fill="#d3232b"/><path d="M62 2q24 4 26 28-8-12-14-10Q72 8 62 2z" fill="#a8161d"/><rect x="17" y="22" width="65" height="13" rx="6.5" fill="#fff"/><circle cx="88" cy="33" r="8" fill="#fff"/></g>';
 const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}${HAT}</svg>`};
 const LIGHTS=`<svg class="lights" viewBox="0 0 128 100" aria-hidden="true">${['#ff4b3e','#ffd65a','#5fd08a','#6db8ff'].map((c,i)=>`<rect class="b b${i%2+1}" x="8.1" y="12.7" width="111.8" height="68.6" rx="34.3" pathLength="64" stroke="${c}" stroke-dasharray="0 4" stroke-dashoffset="${-i}"/>`).join('')}</svg>`;
-const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[26,38],[63,21],[74,38],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
+const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[29,40],[66,22],[71,40],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
 const who=k=>Cast.BY[(k||'').replace('2','')],nameAt=p=>sp.cast?who(sp.cast[p]).name:p,typ=()=>'cast:'+me+(set.type!=='any'&&set.type!==me?':'+set.type:'');
 const rich=(p,s)=>sp.cast&&s.stack&&sp.street!=='Preflop'&&who(sp.cast[p]).id==='eli'?s.stack+100:s.stack; // Eli buys in for double; only your stack's worth is at risk
 function table(){
  const h=P.POS.indexOf(sp.hero);let o=LIGHTS;
  P.POS.forEach((p,i)=>{const k=(i-h+6)%6,s=sp.seats[p],at=a=>`left:${a[k][0]}%;top:${a[k][1]}%`;
   if(k)o+=`<div class="seat ${s.st}" style="${at(XY)}">${sp.cast?`<div class="pic">${Cast.portrait(who(sp.cast[p]).id,true)}</div>`:face(s.st==='in'?sp.type:0)}<b>${sp.cast?nameAt(p):p}<span>${sp.cast?p+' ':''}${s.st==='fold'?(sp.cast?'out':'Folded'):s.stack?n1(rich(p,s)):'all-in'}</span></b></div>`;
-  if(s.bet)o+=`<div class="bet" style="${at(BXY)}"><i></i>${n1(s.bet)}</div>`;
+  if(s.bet)o+=`<div class="bet" style="${sp.board.length&&(k===2||k===4)?`left:${k===2?25:75}%;top:54%`:at(BXY)}"><i></i>${n1(s.bet)}</div>`;
   if(p==='BTN')o+=`<div class="dealer" style="${at(DXY)}" title="Dealer button">D</div>`});
  o+=`<div id="mid"><div class="cards">${sp.board.map(card).join('')}</div><div class="big">Pot ${n1(sp.pot)} bb</div></div><div id="me">${Cast.portrait(me,true)}</div><div id="hero"><div class="cards">${sp.hand.map(card).join('')}</div><b>You, ${sp.hero}: ${n1(sp.stack)} bb</b></div>`;
  $('table').innerHTML=o;
@@ -313,13 +316,18 @@ $('sbody').onclick=e=>{const m=e.target.closest('.miss');if(m){const x=log.find(
  if(e.target.id==='wipe'){if(e.target.dataset.sure){log=[];ses=null;save('ev-log',log);save('ev-ses',ses);stats()}else{e.target.dataset.sure=1;e.target.textContent='Click again to clear everything'}}};
 const foes=()=>{if(set.type!=='any'&&(!Cast.BY[set.type]||set.type===me))set.type='any';$('fType').innerHTML='<option value="any">Anyone</option>'+Cast.LIST.filter(c=>c.id!==me).map(c=>`<option value="${c.id}">${c.name}</option>`).join('')};
 let cand=Cast.BY[me]?me:'will';
+const bars=a=>`<div>${Cast.STATS.map((s,i)=>`<div class="st"><span>${s}</span><div><i style="width:${a[i]*10}%"></i></div><b>${a[i]}/10</b></div>`).join('')}</div>`;
 function pick(){ // character select
  const c=Cast.BY[cand];$('faces').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cand));$('bio').style.setProperty('--c',c.bg);
- $('bio').innerHTML=`<div class="top">${Cast.portrait(c.id)}</div><div class="txt"><div><h2>${c.name}</h2><p class="tag">${c.tag}</p></div><p>${c.text}</p><div>${Cast.STATS.map((s,i)=>`<div class="st"><span>${s}</span><div><i style="width:${c.stats[i]*10}%"></i></div><b>${c.stats[i]}/10</b></div>`).join('')}</div><button class="go" id="sit">Play as ${c.name}</button></div>`}
+ $('bio').innerHTML=`<div class="top">${Cast.portrait(c.id)}</div><div class="txt"><div><h2>${c.name}</h2><p class="tag">${c.tag}</p></div><p>${c.text}</p>${bars(c.stats)}${c.pet?`<div class="pet"><h3>${c.pet.name}: ${c.pet.tag.toLowerCase()}</h3><p>${c.pet.text}</p></div>${bars(c.pet.stats)}`:''}<button class="go" id="sit">Play as ${c.name}</button></div>`}
 $('faces').innerHTML=Cast.LIST.map(c=>`<button data-c="${c.id}" style="--c:${c.bg}">${Cast.portrait(c.id)}<span>${c.name}</span></button>`).join('');
 $('faces').onclick=e=>{const b=e.target.closest('button');if(!b)return;cand=b.dataset.c;pick();if(matchMedia('(max-width:760px)').matches)$('bio').scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 const badge=()=>$('swap').innerHTML=Cast.portrait(me)+Cast.BY[me].name;
-const enter=()=>{document.body.classList.remove('picking');scrollTo(0,0)};
+// Quit ends the session and goes back to the select screen; finished sessions stay in the history
+$('quit').onclick=()=>{const a=ses?log.filter(e=>e.n===ses):[],N=a.length;
+ $('recap').hidden=!N;if(N)$('recap').textContent=`Session over: ${N} ${N===1?'hand':'hands'}, ${pc(bestP(a))} best plays, ${n2(a.reduce((t,e)=>t+e.l,0))} bb given up.`;
+ ses=Date.now();save('ev-ses',ses);sp=null;pre=null;st={};stats();cand=me;pick();document.body.classList.add('picking');scrollTo(0,0)};
+const enter=()=>{$('recap').hidden=true;document.body.classList.remove('picking');scrollTo(0,0)};
 $('bio').onclick=e=>{if(e.target.id!=='sit')return;const same=sp&&cand===me;me=cand;save('ev-me',me);foes();sync();badge();if(!same){pre=null;deal(newSeed())}enter()};
 $('swap').onclick=()=>{cand=me;pick();document.body.classList.add('picking');scrollTo(0,0)};
 const sync=()=>{$('fStreet').value=set.street;$('fType').value=set.type;$('fQuiz').checked=set.quiz};

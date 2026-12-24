@@ -109,7 +109,7 @@ const TYPES = {
   ben: { name: 'Ben', call: 1.05, bluff: 1.6, jam: 1.3, note: 'Bluffs more than is balanced and doesn’t like folding' },
   eli: { name: 'Eli', call: 1, bluff: 1.15, jam: 1.05, mood: 'Playing it smart', note: 'Close to balanced, with a few extra bluffs' },
   eli2: { name: 'Eli', call: 1.1, bluff: 1.6, jam: 1.35, mood: 'Up big', note: 'Calls and bluffs more because he’s ahead' },
-  dustin: { name: 'Dustin', call: .8, bluff: 1.3, jam: .8, note: 'Folds a bit too much, but bluffs more than is balanced' },
+  dustin: { name: 'Dustin + Kitty', call: .8, bluff: 1.3, jam: .8, note: 'Folds a bit too much, but bluffs more than is balanced' },
   hannah: { name: 'Hannah', call: 1, bluff: 1, jam: 1, note: 'Calls and bluffs in balanced amounts' },
   suchi: { name: 'Suchi', call: .7, bluff: .35, jam: .7, note: 'Folds too much and rarely bluffs' }
 };
