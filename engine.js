@@ -205,7 +205,9 @@ function gridOf(range, cont) { const g = {}; range.forEach((c, i) => { const q =
 const half = x => Math.max(1, Math.round(x * 2) / 2), one = x => Math.round(x * 10) / 10;
 
 /* ---------- preflop: short stacks, big blind ante of 1 ---------- */
-function preflop(r, W) {
+/* The cards revealed after a decision come from their own random stream (rv), so they never change the spot or its EV. */
+const drawFrom = (range, rv) => { let u = rv() * sum(range.map(c => c.w)); for (let i = 0; i < range.length; i++) if ((u -= range[i].w) < 0) return i; return range.length - 1; };
+function preflop(r, W, rv) {
   const kind = pick(r, ['jam', 'jam', 'reshove', 'calljam']), deck = () => { const a = Math.floor(r() * 52); let b; do b = Math.floor(r() * 52); while (b === a); return [a, b]; };
   const seats = {}, blind = p => p === 'SB' ? .5 : p === 'BB' ? 1 : 0;
   const sp = { street: 'Preflop', kind, board: [], seats, hist: [], sim: true };
@@ -214,15 +216,18 @@ function preflop(r, W) {
     const hero = pick(r, ['UTG', 'HJ', 'CO', 'BTN', 'BTN', 'SB']), St = 6 + Math.floor(r() * 10), hi = POS.indexOf(hero);
     sp.cast = W.seat('BB'); let hand; do hand = deck(); while (rank(hand) > .75 || rank(hand) < .05);
     const dead = new Set(hand), behind = POS.slice(hi + 1), base = { UTG: .12, HJ: .14, CO: .17, BTN: .22, SB: .34 }[hero] * Math.pow(10 / St, .6);
-    let all = 1, p = 0, a = 0, f = 0, grid; const callers = [];
+    let all = 1, p = 0, a = 0, f = 0, grid; const callers = [], calls = {};
     for (const q of behind) {
       const names = topPct(clamp(base * TYPES[W.at(q)].jam * (q === 'BB' ? 1.25 : 1), .03, .8)), rg = expand(names, dead), c = rg.length / 1225, e = simulate(hand, rg, r, trials / 2);
       const fin = 2 * St + 1 + (hero === 'SB' || q === 'SB' ? 0 : .5) + (q === 'BB' ? 0 : 1), pi = all * c;
-      callers.push([q, c, pi, e, fin]); p += pi; a += pi * e * fin; f += pi * fin; all *= 1 - c;
+      calls[q] = names; callers.push([q, c, pi, e, fin]); p += pi; a += pi * e * fin; f += pi * fin; all *= 1 - c;
       if (q === 'BB') { grid = {}; for (const n in COMBOS) { const k = COMBOS[n].filter(([x, y]) => !dead.has(x) && !dead.has(y)).length; grid[n] = names.includes(n) ? [k, 0] : [0, k]; } }
     }
     POS.forEach((q, i) => seats[q] = { st: i < hi ? 'fold' : i === hi ? 'hero' : 'in', bet: blind(q), stack: St - blind(q) });
     Object.assign(sp, { hero, hand, pot: 2.5, stack: St - blind(hero), vill: 'BB', opts: [FOLD(), option('jam', 'All-in', all, 2.5, a / f, f / p, St - blind(hero), grid)] }); sp.opts[1].callers = callers;
+    const used = new Set(hand); sp.show = behind.map(p => { // everyone behind you holds two random cards
+      const h = []; while (h.length < 2) { const x = Math.floor(rv() * 52); if (!used.has(x)) { used.add(x); h.push(x); } }
+      return { p, h, stay: calls[p].includes(className(...h)), eq: simulate(hand, [{ a: h[0], b: h[1] }], rv, 12000) }; });
     sp.hist.push(['Preflop', (hi ? 'Everyone folds to you' : 'You are first to act') + ` with ${St} bb.`]);
     sp.rangeNote = 'Big blind’s response to your all-in'; sp.typeWho = behind.length > 1 ? 'Everyone behind you' : 'Big blind';
   } else if (kind === 'reshove') {
@@ -236,6 +241,7 @@ function preflop(r, W) {
     const groups = [];
     Object.assign(sp, { hero, hand, pot, stack: St - blind(hero), vill: v, opts: [FOLD(), option('jam', 'All-in', F, pot, simulate(hand, cr, r, trials, groups), fin, St - blind(hero), gridOf(rg, cont))] });
     Object.assign(sp.opts[1], { groups, cont: cr.length, tot: rg.length });
+    const c = rg[drawFrom(rg, rv)]; sp.show = [{ p: v, h: [c.a, c.b], stay: cs.has(c.n), eq: simulate(hand, [c], rv, 12000) }];
     sp.hist.push(['Preflop', `${v} raises to ${op}. You have ${St} bb. ${hero === 'BB' ? 'Everyone else folded.' : 'Assume the players behind you fold.'}`]);
     sp.rangeNote = `${v}’s response to your all-in`; sp.typeWho = v;
   } else {
@@ -246,6 +252,7 @@ function preflop(r, W) {
     const groups = [];
     Object.assign(sp, { hero, hand, pot, stack: risk, vill: v, opts: [FOLD(), option('call', `Call ${risk}`, 0, pot, simulate(hand, rg, r, trials, groups), pot + risk, risk, gridOf(rg))] });
     Object.assign(sp.opts[1], { groups, cont: rg.length, tot: rg.length });
+    const c = rg[drawFrom(rg, rv)]; sp.show = [{ p: v, h: [c.a, c.b], eq: simulate(hand, [c], rv, 12000) }];
     sp.hist.push(['Preflop', `${v} moves all-in for ${St} bb. Everyone else folds.`]);
     sp.rangeNote = `${v}’s all-in range`; sp.typeWho = v;
   }
@@ -267,7 +274,7 @@ function scenario(r) {
     default: return x('CO', 'BTN', TCALL, TBET, false, false, 16.5, 7.5, 'You raise to 2.5, BTN re-raises to 7.5, you call.');
   }
 }
-function postflop(r, table, street) {
+function postflop(r, table, street, rv) {
   const n = { Flop: 3, Turn: 4, River: 5 }[street];
   for (let guard = 0; guard < 400; guard++) {
     const sc = scenario(r), cast = table.seat(sc.vill), tkey = table.at(sc.vill), T = TYPES[tkey], facing = !sc.ip || (r() < .5 && !(sc.pfr && n === 3));
@@ -297,7 +304,7 @@ function postflop(r, table, street) {
     const kinds = rated.map(c => { const k = Math.floor(evalPlus(bm, c.a, c.b) / 2097152); return k ? CAT[k] : c.draw > .15 ? 'No pair, strong draw' : 'No pair'; });
     const detail = (o, c, more) => { // the working behind an option: what they continue with, and equity against each kind of hand
       const by = {}; let cw = 0; rated.forEach((q, i) => { const w = q.w * (c ? c[i] : 1); if (w <= 0) return; const g = by[kinds[i]] ||= [0, 0]; g[0] += w; g[1] += w * eqs[i]; cw += w; });
-      return Object.assign(o, { groups: Object.keys(by).map(k => [k, by[k][0] / cw, by[k][1] / by[k][0]]), cont: cw, tot: W }, more);
+      return Object.assign(o, { groups: Object.keys(by).map(k => [k, by[k][0] / cw, by[k][1] / by[k][0]]), cont: cw, tot: W, d: c }, more);
     };
     const push = (id, label, risk) => { // hero puts in `risk`; opponent folds or matches it
       const street = facing ? [1, 1.25, 1.4][5 - n] : 1, frac = clamp(defendFrac(P, risk, T) * street, .04, .97), d = defend(rated, frac) /* draws make folding to a raise costlier */, [e, c] = avg(d); opts.push(detail(option(id, label, 1 - c, P, e, P + 2 * risk - vbet, risk, gridOf(rated, d)), d, { base: P / (P + risk), typeX: T.call, streetX: street, frac }));
@@ -314,9 +321,11 @@ function postflop(r, table, street) {
     const evs = opts.map(o => o.ev).sort((a, b) => b - a);
     if (evs[0] - evs[1] > .35 * P && r() < .75) continue;       // skip most of the obvious ones
     if (facing && eq < .12 && r() < .8) continue;
+    const vi = drawFrom(rated, rv), u = rv(), show = [{ p: sc.vill, h: [rated[vi].a, rated[vi].b], eq: eqs[vi] }];
+    for (const o of opts) { if (o.d) o.stay = u < o.d[vi]; delete o.d; } // would this hand continue against that bet?
     const seats = {}; POS.forEach(q => seats[q] = { st: q === sc.hero ? 'hero' : q === sc.vill ? 'in' : 'fold', bet: q === sc.vill ? vbet : 0, stack: q === sc.vill ? one(stack - vbet) : q === sc.hero ? one(stack) : 100 });
     hist.push([street, facing ? `${sc.ip ? '' : 'You check, '}${sc.vill} bets ${vbet}${vbet === stack ? ', all-in' : ''}.` : `${sc.vill} checks to you.`]);
-    return { street, kind: facing ? 'facing' : 'checked', board, hand, hero: sc.hero, vill: sc.vill, type: tkey, cast, seats, hist, pot: P, stack, vbet, mix, ip: sc.ip, opts, base: eq, rangeNote: `${sc.vill}’s range here`, typeWho: sc.vill, made: catName([...hand, ...board]) };
+    return { street, kind: facing ? 'facing' : 'checked', board, hand, hero: sc.hero, vill: sc.vill, type: tkey, cast, show, seats, hist, pot: P, stack, vbet, mix, ip: sc.ip, opts, base: eq, rangeNote: `${sc.vill}’s range here`, typeWho: sc.vill, made: catName([...hand, ...board]) };
   }
   throw Error('no spot');
 }
@@ -325,7 +334,7 @@ function postflop(r, table, street) {
 function makeSpot(seed, street, type) {
   const r = rng(seed), st = street && street !== 'Any' ? street : pick(r, ['Preflop', 'Flop', 'Turn', 'Turn', 'River', 'River']);
   const tk = type && type !== 'any' ? type : pick(r, ['nit', 'reg', 'reg', 'station', 'maniac']);
-  const W = seating(seed, tk), sp = st === 'Preflop' ? preflop(r, W) : postflop(r, W, st);
+  const W = seating(seed, tk), rv = rng(seed ^ 0x51C4AD), sp = st === 'Preflop' ? preflop(r, W, rv) : postflop(r, W, st, rv);
   sp.seed = seed; sp.best = sp.opts.reduce((a, b) => b.ev > a.ev + 1e-9 ? b : a); return sp;
 }
 const api = { R, POS, TYPES, COMBOS, parse, className, score, catName, evalPlus, masks, equities, simulate, expand, rng, makeSpot, option, OPEN, BBCALL, ORDER };

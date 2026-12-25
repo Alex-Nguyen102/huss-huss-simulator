@@ -24,9 +24,16 @@ for(const st of sts)for(const ty of ['nit','reg','station','maniac','cast:will',
  if(ty.startsWith('cast')){const[,me,foe]=ty.split(':'),b=v=>v.replace('2','');A(Object.values(x.cast).every(v=>b(v)!==me&&P.TYPES[v]));A.equal(new Set(Object.values(x.cast).map(b)).size,6);A.equal(x.cast[x.vill],x.type);if(foe)A.equal(b(x.type),foe)}
  A.equal(new Set([...x.hand,...x.board]).size,2+x.board.length);
  for(const o of x.opts){A(isFinite(o.ev)&&o.F>=0&&o.F<=1&&o.eq>=0&&o.eq<=1&&o.risk<=x.stack+1e-9,JSON.stringify(o));
+  A(!('d' in o));if(o.risk&&o.frac)A.equal(typeof o.stay,'boolean');
   if(o.groups){const g=o.groups;A(Math.abs(g.reduce((t,x)=>t+x[1],0)-1)<1e-9);A(Math.abs(g.reduce((t,x)=>t+x[1]*x[2],0)-o.eq)<1e-9);A(Math.abs(1-o.cont/o.tot-o.F)<1e-9);if(o.frac)A(Math.abs(o.frac-o.cont/o.tot)<1e-9)}
   if(o.callers){const k=o.callers;A(Math.abs(1-k.reduce((t,x)=>t+x[2],0)-o.F)<1e-9);A(Math.abs(o.F*o.P+k.reduce((t,x)=>t+x[2]*(x[3]*x[4]-o.risk),0)-o.ev)<1e-9)}
   if(o.id!='fold'){A(o.groups||o.callers);const pr=[o.F,(1-o.F)*o.eq,(1-o.F)*(1-o.eq)];A(Math.abs(pr[0]*o.P+pr[1]*(o.fin-o.risk)-pr[2]*o.risk-o.ev)<1e-9)}}
+ { const all=[...x.hand,...x.board,...x.show.flatMap(q=>q.h)];A.equal(new Set(all).size,all.length);A(x.show.every(q=>q.eq>=0&&q.eq<=1&&x.seats[q.p].st==='in')); }
  if(s<5)A.equal(JSON.stringify(P.makeSpot(s*977+13,st,ty)),JSON.stringify(x));}
 console.log(n,'spots, avg ms',((Date.now()-t)/n).toFixed(0),'max',max);console.log(best);
 if(part==='all')for(let s=1;s<9;s++){const x=P.makeSpot(s,'Any','any');console.log(x.street,x.hero,'v',x.vill,x.type,x.hand.concat(x.board).map(k=>P.R[k>>2]+'shdc'[k&3]).join(' '),x.pot,x.opts.map(o=>`${o.label}: ${o.ev.toFixed(2)} (F${(o.F*100).toFixed(0)} eq${(o.eq*100).toFixed(0)})`).join(' | '))}}
+if(on('reveal')){ // over many independent hands, the cards shown must continue and win as often as the EV assumes
+ for(const [st,N] of [['River',2500],['Turn',1500],['Flop',400]]){let a=0,f=0,v=0,q=0,e=0,m=0;
+  for(let i=0;i<N;i++){const x=P.makeSpot((i*2654435761)>>>0,st,'cast:will::2'),o=x.opts.find(o=>o.stay!=null),c=x.opts.find(o=>o.id==='call'||o.id==='check');
+   if(o){a+=o.stay;f+=1-o.F;v+=o.F*(1-o.F)}q+=x.show[0].eq;e+=c.eq;m++}
+  const z=(a-f)/Math.sqrt(v),d=(q-e)/m/(.5/Math.sqrt(m));console.log(st,'revealed hands: continue z',z.toFixed(2),'equity z',d.toFixed(2));A(Math.abs(z)<4&&Math.abs(d)<4)}}

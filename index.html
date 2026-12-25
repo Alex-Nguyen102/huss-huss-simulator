@@ -80,6 +80,8 @@ body.picking>:not(#pick){display:none!important}body:not(.picking)>#pick{display
 .go{background:var(--chip);color:var(--cink);box-shadow:0 4px 0 var(--cedge);padding:0 22px}
 .plain{background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
 #verdict .big{font-size:36px;font-weight:800}
+#vs{background:var(--zone);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:grid;gap:6px}#vs small{color:var(--soft);font-size:14px}
+.mc{display:inline-block;background:#fff;border-radius:4px;padding:1px 4px;margin:0 1px;font-weight:700;line-height:1.25;box-shadow:0 0 0 1px #0003;white-space:nowrap}
 .opt{display:grid;grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 4.4em;gap:10px;align-items:center;width:100%;min-height:44px;background:none;border:2px solid transparent;border-radius:10px;padding:4px 10px;text-align:left}
 .opt[aria-pressed=true]{border-color:var(--ink);background:var(--zone)}.opt small{display:block;font-size:13px;color:var(--soft);line-height:1.2}
 .opt b:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -139,7 +141,7 @@ details{color:var(--soft);font-size:15px}summary{cursor:pointer;min-height:44px;
 <dl id="hist"></dl><p id="read"></p>
 <div id="ask"><h2 style="margin-bottom:14px">What’s your play?</h2><div id="acts"></div><div class="row" style="margin-top:14px"><button class="plain" id="peek">Show their range</button></div></div>
 <div id="quiz" hidden><h2 id="qh"></h2><dl id="given"></dl><form class="row" id="qf"><input id="qa" inputmode="text" autocomplete="off" aria-label="Your EV estimate in big blinds" placeholder="e.g. 2.5"><span>bb</span><button class="go">Check</button><button type="button" class="plain" id="qs">Skip</button></form><p id="qe" role="alert" style="color:var(--lose)"></p></div>
-<div id="verdict" hidden aria-live="polite"><p class="big" id="vh"></p><p id="vt" style="margin:8px 0 14px"></p><div id="opts"></div><div class="row" style="margin-top:14px"><button class="go" id="next">Next hand</button></div></div>
+<div id="verdict" hidden aria-live="polite"><p class="big" id="vh"></p><p id="vt" style="margin:8px 0 12px"></p><div id="vs"></div><div id="opts"></div><div class="row" style="margin-top:14px"><button class="go" id="next">Next hand</button></div></div>
 </section></main>
 <section id="why" hidden><div id="calc"><h2 id="ch"></h2><div class="strip" id="strip"></div><table><thead><tr><th>Outcome</th><th>How often</th><th>Result</th><th>Adds</th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table><div id="facts"></div><div id="how"></div></div>
 <div><h2 id="gh"></h2><div id="grid"></div><div class="key" id="key"></div></div></section>
@@ -168,14 +170,16 @@ station:['#ffcf3f','#8d5a3b','<path d="M22 46Q18 12 50 12t28 34q-8-18-28-18T22 4
 maniac:['#e8412c','#f6d3b8','<path d="M20 44 14 20l14 6 4-20 14 14L58 4l8 18 18-8-4 30q-10-14-30-14T20 44z" fill="#ff8f1f"/><path d="M30 42l14 5M70 42l-14 5" stroke="#10173a" stroke-width="4"/><circle cx="39" cy="52" r="4" fill="#10173a"/><circle cx="61" cy="52" r="4" fill="#10173a"/><path d="M32 62h36q-4 16-18 16T32 62z" fill="#fff" stroke="#10173a" stroke-width="3"/>']};
 const HAT='<g class="hat"><path d="M22 27Q30-2 62 2q24 4 26 28-8-12-14-10l3 9z" fill="#d3232b"/><path d="M62 2q24 4 26 28-8-12-14-10Q72 8 62 2z" fill="#a8161d"/><rect x="17" y="22" width="65" height="13" rx="6.5" fill="#fff"/><circle cx="88" cy="33" r="8" fill="#fff"/></g>';
 const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}${HAT}</svg>`};
+const mini=h=>[...h].sort((a,b)=>b-a).map(c=>`<span class="mc" role="img" aria-label="${P.R[c>>2].replace('T','10')} of ${SN[c&3]}" style="display:inline-block;color:${COL[c&3]}">${P.R[c>>2].replace('T','10')}${'♠♥♦♣'[c&3]}</span>`).join('');
+const art=n=>(/^(Pair|High|Straight|Flush|Full)/.test(n)?'a ':'')+n.toLowerCase();
 const LIGHTS=`<svg class="lights" viewBox="0 0 128 100" aria-hidden="true">${['#ff4b3e','#ffd65a','#5fd08a','#6db8ff'].map((c,i)=>`<rect class="b b${i%2+1}" x="8.1" y="12.7" width="111.8" height="68.6" rx="34.3" pathLength="64" stroke="${c}" stroke-dasharray="0 4" stroke-dashoffset="${-i}"/>`).join('')}</svg>`;
 const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[29,40],[66,22],[71,40],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
 const who=k=>Cast.BY[(k||'').replace('2','')],nameAt=p=>sp.cast?who(sp.cast[p]).name:p,typ=()=>'cast:'+me+':'+(set.type!=='any'&&set.type!==me?set.type:'')+':2';
 const rich=(p,s)=>sp.cast&&s.stack&&sp.street!=='Preflop'&&who(sp.cast[p]).id==='eli'?s.stack+100:s.stack; // Eli buys in for double; only your stack's worth is at risk
 function table(){
- const h=P.POS.indexOf(sp.hero);let o=LIGHTS;
+ const h=P.POS.indexOf(sp.hero);let o=LIGHTS;const seen=st.pick!=null&&st.stage!=='quiz'?Object.fromEntries(sp.show.map(x=>[x.p,x.h])):{};
  P.POS.forEach((p,i)=>{const k=(i-h+6)%6,s=sp.seats[p],at=a=>`left:${a[k][0]}%;top:${a[k][1]}%`;
-  if(k)o+=`<div class="seat ${s.st}" style="${at(XY)}">${sp.cast?`<div class="pic">${Cast.portrait(who(sp.cast[p]).id,true)}</div>`:face(s.st==='in'?sp.type:0)}<b>${sp.cast?nameAt(p):p}<span>${sp.cast?p+' ':''}${s.st==='fold'?(sp.cast?'out':'Folded'):s.stack?n1(rich(p,s)):'all-in'}</span></b></div>`;
+  if(k)o+=`<div class="seat ${s.st}" style="${at(XY)}">${sp.cast?`<div class="pic">${Cast.portrait(who(sp.cast[p]).id,true)}</div>`:face(s.st==='in'?sp.type:0)}<b>${sp.cast?nameAt(p):p}<span>${seen[p]?mini(seen[p]):(sp.cast?p+' ':'')+(s.st==='fold'?(sp.cast?'out':'Folded'):s.stack?n1(rich(p,s)):'all-in')}</span></b></div>`;
   if(s.bet)o+=`<div class="bet" style="${sp.board.length&&(k===2||k===4)?`left:${k===2?25:75}%;top:54%`:at(BXY)}"><i></i>${n1(s.bet)}</div>`;
   if(p==='BTN')o+=`<div class="dealer" style="${at(DXY)}" title="Dealer button">D</div>`});
  o+=`<div id="mid"><div class="cards">${sp.board.map(card).join('')}</div><div class="big">Pot ${n1(sp.pot)} bb</div></div><div id="me">${Cast.portrait(me,true)}</div><div id="hero"><div class="cards">${sp.hand.map(card).join('')}</div><b>You, ${sp.hero}: ${n1(sp.stack)} bb</b></div>`;
@@ -191,7 +195,7 @@ function readCast(){ // who you're up against, in the mood they're in
 function show(){
  const T=P.TYPES[sp.type];table();
  $('hist').innerHTML=sp.hist.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
- $('read').innerHTML=(sp.cast?readCast():`<b>${sp.typeWho}: ${T.name}.</b> ${sp.kind==='calljam'?JAMS[sp.type]:sp.street==='Preflop'?CALLS[sp.type]:T.note}.`)+(sp.made?` You have <b>${/^(Pair|High|Straight|Flush|Full)/.test(sp.made)?'a ':''}${sp.made.toLowerCase()}</b>.`:'');
+ $('read').innerHTML=(sp.cast?readCast():`<b>${sp.typeWho}: ${T.name}.</b> ${sp.kind==='calljam'?JAMS[sp.type]:sp.street==='Preflop'?CALLS[sp.type]:T.note}.`)+(sp.made?` You have <b>${art(sp.made)}</b>.`:'');
  $('acts').innerHTML=sp.opts.map((o,i)=>`<button class="act" data-i="${i}">${o.label}</button>`).join('');
  const picked=st.pick!=null,quiz=picked&&st.stage==='quiz',done=picked&&!quiz;
  $('ask').hidden=picked;$('quiz').hidden=!quiz;$('verdict').hidden=!done;$('why').hidden=!done&&!st.peek;$('calc').hidden=!done;$('peek').hidden=!!st.peek;
@@ -226,6 +230,10 @@ function reveal(){
  let t=(ok?'':`You gave up ${n2(l)} bb against “${sp.best.label}”. `)+why();
  if(st.guess!=null)t+=` Your EV estimate of ${sg(st.guess)||0} was ${st.gok?'right':'off'}: “${quizOpt().label}” is ${sg(quizOpt().ev)}.`;
  $('vt').textContent=t;
+ // what they were holding
+ const bet=o.risk&&o.id!=='call';
+ $('vs').innerHTML=sp.show.map(x=>{const stay=x.stay??o.stay,won=sp.street==='River'?(x.eq===1?'You had the best hand.':x.eq===0?'Your hand was beaten.':'You had the same hand.'):`You were ${pc(x.eq)} to win against that.`;
+  return `<p><b>${nameAt(x.p)}</b> had ${mini(x.h)}${sp.board.length?', '+art(P.catName([...x.h,...sp.board])):''}${bet?`, and would have <b>${stay?'called':'folded'}</b>`:''}. ${won}</p>`}).join('')+'<small>This is one hand from their range. Judge your play by its EV, not by this result.</small>';
  const ev=sp.opts.map(x=>x.ev),lo=Math.min(0,...ev),hi=Math.max(.01,...ev),W=hi-lo,z=-lo/W*100;
  $('opts').innerHTML=sp.opts.map((x,i)=>{const w=Math.abs(x.ev)/W*100;return `<button class="opt" data-i="${i}"><b>${x.label}${i===st.pick?'<small>Your pick</small>':''}</b><span class="bar" style="--z:${z}%"><i class="${x===sp.best?'best':x.ev<0?'neg':''}" style="left:${x.ev<0?z-w:z}%;width:${w}%"></i></span><b>${sg(x.ev)}</b></button>`}).join('');
  if(sel==null||st.sel==null)st.sel=sp.opts[st.pick].id==='fold'?1:st.pick;detail(st.sel)}
