@@ -56,7 +56,7 @@ const LIST = [
   ['will', 'Will', 'Solid, with surprises', 'Makes good decisions and rarely gives chips away. Throws in the occasional bluff, just to stay unpredictable.', [6, 5, 4, 9]],
   ['urim', 'Urim', 'Patient, then dangerous', 'Folds, folds and folds some more, waiting for a real hand. Then, out of nowhere, he attacks.', [9, 4, 3, 6]],
   ['alex', 'Alex', 'Genius or disaster', 'Capable of a brilliant play or a terrible one. Nobody at the table knows which is coming.', [4, 7, 7, 5]],
-  ['parth', 'Parth', 'Total maniac', 'Will bluff at everything. No pot is too small and no hand is too bad.', [1, 10, 10, 3]],
+  ['parth', 'Parth', 'Reformed maniac', 'Used to bluff at everything. He picks his spots better these days, but he still loves a good bluff.', [3, 7, 8, 5]],
   ['ben', 'Ben', 'Always attacking', 'Bets and raises instead of waiting around. Makes you pay to see every card.', [4, 9, 7, 6]],
   ['eli', 'Eli', 'Big stack, big moves', 'Plays smart, sits down with plenty of chips, and turns up the pressure once he’s ahead.', [5, 7, 6, 9]],
   ['dustin', 'Dustin + Kitty', 'Tight but aggressive', 'Doesn’t play many hands. When he does, he bets them hard. Kitty watches from his shoulder.', [8, 8, 5, 7],

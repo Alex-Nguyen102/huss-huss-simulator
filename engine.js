@@ -105,7 +105,8 @@ const TYPES = {
   urim2: { name: 'Urim', call: .95, bluff: 1.7, jam: 1.2, mood: 'On the attack', note: 'Bluffing far more than usual' },
   alex: { name: 'Alex', call: 1, bluff: 1, jam: 1, mood: 'Genius mode', note: 'Calls and bluffs in balanced amounts' },
   alex2: { name: 'Alex', call: 1.4, bluff: 2, jam: 1.6, mood: 'Disaster mode', note: 'Calls far too much and bluffs wildly' },
-  parth: { name: 'Parth', call: 1.1, bluff: 2.6, jam: 1.7, note: 'Bluffs at almost everything' },
+  parth: { name: 'Parth', call: 1.1, bluff: 2.6, jam: 1.7, note: 'Bluffs at almost everything' }, // kept so that older saved hands replay the same
+  parth2: { name: 'Parth', call: 1.05, bluff: 1.8, jam: 1.4, note: 'Bluffs more than is balanced, but picks his spots' },
   ben: { name: 'Ben', call: 1.05, bluff: 1.6, jam: 1.3, note: 'Bluffs more than is balanced and doesn’t like folding' },
   eli: { name: 'Eli', call: 1, bluff: 1.15, jam: 1.05, mood: 'Playing it smart', note: 'Close to balanced, with a few extra bluffs' },
   eli2: { name: 'Eli', call: 1.1, bluff: 1.6, jam: 1.35, mood: 'Up big', note: 'Calls and bluffs more because he’s ahead' },
@@ -114,12 +115,13 @@ const TYPES = {
   suchi: { name: 'Suchi', call: .7, bluff: .35, jam: .7, note: 'Folds too much and rarely bluffs' }
 };
 const PEOPLE = ['will', 'urim', 'alex', 'parth', 'ben', 'eli', 'dustin', 'hannah', 'suchi'], MOOD = { urim: .25, alex: .5, eli: .4 };
-/* Who sits where. 'cast:<you>' seats the others at random; 'cast:<you>:<them>' puts that person in the hand. Uses its own random stream. */
+/* Who sits where. 'cast:<you>' seats the others at random; 'cast:<you>:<them>' puts that person in the hand; a fourth part is the version of the cast. Uses its own random stream. */
 function seating(seed, type) {
   if (!type.startsWith('cast:')) return { at: () => type, seat: () => null };
-  const [, me, foe] = type.split(':'), r = rng(seed ^ 0x5EA7CA5), o = PEOPLE.filter(p => p !== me);
+  const [, me, foe, ver] = type.split(':'), r = rng(seed ^ 0x5EA7CA5), o = PEOPLE.filter(p => p !== me);
   for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
   const mood = {}; for (const p of PEOPLE) mood[p] = r() < (MOOD[p] || 0) ? p + '2' : p;
+  if (ver) mood.parth = 'parth2'; // version 2: Parth has calmed down
   let map = null;
   return { at: p => mood[map[p]], seat: v => { // v is the seat in the hand; a chosen opponent swaps into it
     const s = o.slice(), i = POS.indexOf(v), k = s.indexOf(foe); if (k >= 0) [s[i], s[k]] = [s[k], s[i]];

@@ -19,7 +19,7 @@ near(one('AsAh','KK'),.8195,.002,'AA v KK');near(one('AsKs','QQ'),.4605,.004,'AK
 const sts=['Preflop','Flop','Turn','River'].filter(on);
 if(sts.length){
 let t=Date.now(),max=0,best={},gaps=[],n=0;
-for(const st of sts)for(const ty of ['nit','reg','station','maniac','cast:will','cast:hannah:parth','cast:alex:eli'])for(let s=0;s<60;s++){const q=Date.now(),x=P.makeSpot(s*977+13,st,ty);max=Math.max(max,Date.now()-q);n++;
+for(const st of sts)for(const ty of ['nit','reg','station','maniac','cast:will','cast:hannah:parth','cast:hannah:parth:2','cast:ben::2','cast:alex:eli'])for(let s=0;s<60;s++){const q=Date.now(),x=P.makeSpot(s*977+13,st,ty);max=Math.max(max,Date.now()-q);n++;
  const key=st+' '+x.kind;(best[key]??={});best[key][x.best.id]=(best[key][x.best.id]||0)+1;
  if(ty.startsWith('cast')){const[,me,foe]=ty.split(':'),b=v=>v.replace('2','');A(Object.values(x.cast).every(v=>b(v)!==me&&P.TYPES[v]));A.equal(new Set(Object.values(x.cast).map(b)).size,6);A.equal(x.cast[x.vill],x.type);if(foe)A.equal(b(x.type),foe)}
  A.equal(new Set([...x.hand,...x.board]).size,2+x.board.length);

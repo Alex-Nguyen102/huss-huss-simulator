@@ -170,7 +170,7 @@ const HAT='<g class="hat"><path d="M22 27Q30-2 62 2q24 4 26 28-8-12-14-10l3 9z" 
 const face=t=>{const f=FACE[t]||['#43549b','#8c9ad0',''];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 100q4-24 42-24t42 24z" fill="${f[0]}"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="${f[1]}"/>${f[2]}${HAT}</svg>`};
 const LIGHTS=`<svg class="lights" viewBox="0 0 128 100" aria-hidden="true">${['#ff4b3e','#ffd65a','#5fd08a','#6db8ff'].map((c,i)=>`<rect class="b b${i%2+1}" x="8.1" y="12.7" width="111.8" height="68.6" rx="34.3" pathLength="64" stroke="${c}" stroke-dasharray="0 4" stroke-dashoffset="${-i}"/>`).join('')}</svg>`;
 const XY=[[50,86],[13,70],[13,25],[50,9],[87,25],[87,70]],BXY=[[31,75],[28,61],[29,40],[66,22],[71,40],[72,61]],DXY=[[69,75],[24,75],[24,18],[38,17],[76,18],[76,75]];
-const who=k=>Cast.BY[(k||'').replace('2','')],nameAt=p=>sp.cast?who(sp.cast[p]).name:p,typ=()=>'cast:'+me+(set.type!=='any'&&set.type!==me?':'+set.type:'');
+const who=k=>Cast.BY[(k||'').replace('2','')],nameAt=p=>sp.cast?who(sp.cast[p]).name:p,typ=()=>'cast:'+me+':'+(set.type!=='any'&&set.type!==me?set.type:'')+':2';
 const rich=(p,s)=>sp.cast&&s.stack&&sp.street!=='Preflop'&&who(sp.cast[p]).id==='eli'?s.stack+100:s.stack; // Eli buys in for double; only your stack's worth is at risk
 function table(){
  const h=P.POS.indexOf(sp.hero);let o=LIGHTS;
